@@ -1,5 +1,5 @@
 // Presentation start page: pick who you are, then jump straight to that part of the system.
-import { html, useState, IMG, Logo } from './ui.js';
+import { html, IMG, Logo } from './ui.js';
 
 const ICONS = {
   guest: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0',
@@ -10,8 +10,7 @@ const ICONS = {
 const Icon = ({ d }) => html`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 
 export function Portal() {
-  const [pick, setPick] = useState(null);
-  const go = h => { location.hash = h; };
+    const go = h => { location.hash = h; };
   return html`<div class="portal">
     <img class="portal-bg" src=${IMG('waterfall')} alt="" />
     <div class="portal-in">
@@ -26,13 +25,9 @@ export function Portal() {
         <button class="pcard" onClick=${() => go('staff')}>
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
-        <div class=${'pcard split' + (pick === 'ao' ? ' open' : '')} role="group" aria-label="Admin and owner">
-          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>Admin & Owner</b><span>Admin and owner have the same features: full dashboard plus finance, with no time lock</span>
-          <div class="pcard-two">
-            <button class="btn" onClick=${() => go('admin')}><${Icon} d=${ICONS.admin} />Admin dashboard</button>
-            <button class="btn gold" onClick=${() => go('owner')}><${Icon} d=${ICONS.owner} />Owner finance</button>
-          </div>
-          <em>admin@gmail.my · Admin1234 / owner@gmail.my · Owner1234</em></div>
+        <button class="pcard" onClick=${() => go('admin')}>
+          <span class="pcard-ic"><${Icon} d=${ICONS.owner} /></span><b>Owner</b><span>Owner dashboard: bookings, activities, ATVs, stock, durians, staff, reports and finance</span>
+          <em>owner@gmail.my · Owner1234</em><i>Enter →</i></button>
       </div>
       <p class="portal-foot">Tip: press the <b>Start</b> button at the bottom-left of any page to come back here.</p>
     </div></div>`;

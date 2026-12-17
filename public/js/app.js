@@ -5,13 +5,12 @@ import { onSound, toggleSound, setVolume, armAmbient } from './sound.js';
 import { GuestNav, GuestSite, Account, LoginModal, Footer } from './guest.js';
 import { Admin, AdminLogin } from './admin.js';
 import { StaffApp, StaffLogin } from './staff.js';
-import { OwnerPage } from './owner.js';
 import { Portal, BackToStart } from './portal.js';
 
 const GUEST = ['home', 'stay', 'activities', 'durian', 'gallery', 'info', 'account'];
 const parse = () => { const h = location.hash.replace('#', '') || 'portal';
   if (h === 'portal') return { area: 'portal', page: 'portal' }; if (h === 'admin' || h.startsWith('admin-')) return { area: 'admin', page: h.slice(6) || 'overview' };
-  if (h === 'owner') return { area: 'owner', page: 'owner' };
+  if (h === 'owner') { location.replace('#admin-finance'); return { area: 'admin', page: 'finance' }; }
   if (h === 'staff' || h.startsWith('staff-')) { const m = /^staff-room-(.+)$/.exec(h); return { area: 'staff', page: m ? 'rooms' : h.slice(6) || 'today', room: m ? decodeURIComponent(m[1]) : null }; } return { area: 'guest', page: GUEST.includes(h) ? h : 'home' }; };
 
 function SoundControl() {
@@ -48,9 +47,8 @@ function App() {
 
   if (['activities', 'durian'].includes(r.page) && r.area === 'guest' && !access?.eligible) { if (!user || access) setTimeout(() => go('home'), 0); }
   if (r.area === 'portal') return html`<${Portal} /><${Toasts} />`;
-  if (r.area === 'owner') return html`${banner}<${OwnerPage} user=${user} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} onLogout=${() => { setToken(null); setUser(null); toast('Signed out'); }} /><${BackToStart} /><${Toasts} /><${AskHost} />`;
-  if (r.area === 'staff') return html`${banner}${user && ['staff', 'admin'].includes(user.role) ? html`<${StaffApp} page=${r.page} roomCode=${r.room} onLogout=${() => { setToken(null); setUser(null); }} />` : html`<${StaffLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
-  if (r.area === 'admin') return html`${banner}${['admin', 'owner'].includes(user?.role) ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast('Signed in to the dashboard'); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
+  if (r.area === 'staff') return html`${banner}${user && ['staff', 'admin', 'owner'].includes(user.role) ? html`<${StaffApp} page=${r.page} roomCode=${r.room} onLogout=${() => { setToken(null); setUser(null); }} />` : html`<${StaffLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
+  if (r.area === 'admin') return html`${banner}${['admin', 'owner'].includes(user?.role) ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
   return html`${banner}<${GuestNav} route=${r.page} user=${user} onLogin=${openLogin} onLogout=${logout} go=${go} access=${access} />
     ${r.page === 'account' ? html`<${Account} user=${user} onLogin=${openLogin} />` : html`<${GuestSite} route=${r.page} user=${user} onLogin=${openLogin} go=${go} access=${access} refreshAccess=${refreshAccess} />`}
     <${Footer} access=${access} /><${SoundControl} /><${BackToStart} />

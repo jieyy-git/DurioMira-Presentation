@@ -12,14 +12,14 @@ async function setup() {
   const app = createApp({ store, hashPassword: async p => 'h:' + p, verifyPassword: async (p, h) => h === 'h:' + p, signToken: u => 't' + u.id, verifyToken: t => /^t\d+$/.test(t) ? { id: Number(t.slice(1)) } : null, today: () => T });
   const call = (m, p, body, token) => app.handle(m, p, { body, token, query: Object.fromEntries(new URLSearchParams(p.split('?')[1] || '')) }).then(r => ({ ...r }));
   const login = async (email, password, portal) => (await call('POST', '/auth/login', { email, password, portal })).data.token;
-  return { store, call, admin: await login('admin@gmail.my', 'Admin1234', 'admin'), guest: await login('guest@gmail.my', 'Guest1234') };
+  return { store, call, admin: await login('owner@gmail.my', 'Owner1234', 'admin'), guest: await login('guest@gmail.my', 'Guest1234') };
 }
 
 test('guests cannot reach admin routes; wrong passwords fail', async () => {
   const { call, guest } = await setup();
   assert.equal((await call('GET', '/admin/overview', null, guest)).status, 403);
   assert.equal((await call('GET', '/admin/overview')).status, 401);
-  assert.equal((await call('POST', '/auth/login', { email: 'admin@gmail.my', password: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'nope' })).status, 401);
   assert.equal((await call('POST', '/auth/login', { email: 'guest@gmail.my', password: 'Guest1234', portal: 'admin' })).status, 403);
 });
 
@@ -152,13 +152,13 @@ test('staff earn points for their work and appear on the leaderboard', async () 
   assert.ok(after.badges.find(b => b.id === 'speed').earned);
 });
 
-test('money is for the owner and admins only', async () => {
+test('money is for the owner only', async () => {
   const { call, admin } = await setup();
   assert.equal((await call('GET', '/owner/summary', null, admin)).status, 200);
   assert.equal((await call('GET', '/owner/finance', null, (await call('POST', '/auth/login', { email: 'guest@gmail.my', password: 'Guest1234' })).data.token)).status, 403);
   assert.equal((await call('GET', '/admin/overview', null, admin)).data.totals.revenue_month, undefined);
   assert.equal((await call('GET', '/admin/reports?period=monthly', null, admin)).data.revenue, undefined);
-  assert.equal((await call('POST', '/auth/login', { email: 'admin@gmail.my', password: 'Admin1234', portal: 'owner' })).status, 200);
+  assert.equal((await call('POST', '/auth/login', { email: 'admin@gmail.my', password: 'Admin1234' })).status, 401);
   assert.equal((await call('POST', '/auth/login', { email: 'nadia@gmail.my', password: 'Staff1234', portal: 'owner' })).status, 403);
   assert.equal((await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'wrong', portal: 'owner' })).status, 401);
   const owner = (await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'Owner1234', portal: 'owner' })).data.token;

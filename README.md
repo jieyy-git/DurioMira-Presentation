@@ -1,12 +1,11 @@
 # DurioMira Resort System: Presentation Edition
 
-This is the presentation copy of [DurioMira-Resort-System](https://github.com/jieyy-git/DurioMira-Resort-System). It opens on a **start page with three choices**: **Guest**, **Staff** and **Admin & Owner**. Each one goes straight to that part of the system, and a **Start** button on every page returns to the choices. Demo logins are pre-filled where it helps the presentation flow.
+This is the presentation copy of [DurioMira-Resort-System](https://github.com/jieyy-git/DurioMira-Resort-System). It opens on a **start page with three choices**: **Guest**, **Staff** and **Owner**. Each one goes straight to that part of the system, and a **Start** button on every page returns to the choices. Demo logins are pre-filled where it helps the presentation flow.
 
 **Presentation edition rules:**
-- **Admin and owner are equal.** The owner can sign in to the full admin dashboard, and the admin can open owner finance. There is no 30-minute time lock: a session lasts until sign-out.
+- **One Owner role.** There is no separate admin: the owner signs in to the owner dashboard, which has everything (bookings, activities and ATVs, inventory, durians, staff, reports, notifications, settings) plus Finance. No time lock: the session lasts until sign-out.
 - **Activity prices.** Activities are free for staying guests and only need a booking. ATV rides (RM80), karaoke (RM10) and wayang pacak movie night (RM15) are paid at booking.
 - **Activities and durians are a surprise.** Visitors without a paid stay never see them: no menu items, sections, FAQ answers or links. Right after a guest pays for a stay, a surprise panel reveals Activities and Durian season, and both appear in the menu marked NEW. They can only be booked for dates during the stay, and the server enforces this too. Demo: sign in as the new guest hana@gmail.my (Guest1234) and book a stay to see it; guest@gmail.my is a returning guest who already has them.
-- **Admins can open the owner's finance.** The admin dashboard's Finance page opens directly for administrators, and the `#owner` page accepts the owner or an admin login.
 
 **Live:** https://jieyy-git.github.io/DurioMira-Presentation/
 
@@ -44,9 +43,9 @@ On the first run the server creates `data/duriomira.db` and loads sample data.
 
 | Portal | URL | Email | Password |
 |---|---|---|---|
-| Admin dashboard | `/#admin` | admin@gmail.my | Admin1234 |
+| Owner dashboard (includes Finance) | `/#admin` | owner@gmail.my | Owner1234 |
 | Guest | `/` (Sign in) | guest@gmail.my | Guest1234 |
-| Owner finance | `/#owner`, or Finance in the dashboard | owner@gmail.my | Owner1234 |
+| New guest (no booking yet) | `/` (Sign in) | hana@gmail.my | Guest1234 |
 | Staff app (10 staff) | `/#staff` | farid@ (Supervisor); nadia@, kevin@ (Front Desk); salmah@, mary@, aziz@ (Housekeeping); ravi@, faizal@ (Maintenance / ATV); hamdan@, ahseng@ (Security / Buggy), all @gmail.my | Staff1234 |
 
 Other commands:

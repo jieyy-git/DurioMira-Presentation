@@ -1,5 +1,4 @@
-// Owner finance: revenue, expenses and profit for the owner and administrators.
-// The owner can also use the whole admin dashboard. No time lock: the session lasts until sign-out.
+// Owner finance page inside the owner dashboard: revenue, expenses and profit. No time lock.
 import { html, useState, useEffect, RM, todayStr, fmtDate, Field, toast, ask, DataTable, FormModal, Bars, Columns, Legend, Stat, Logo, Loading } from './ui.js';
 import { api } from './api.js';
 
@@ -12,28 +11,8 @@ function useOwner(path, deps = []) {
   return [d, () => setN(x => x + 1), err];
 }
 
-// Admin and owner share the same finance view with no time limit: once signed in, it stays open until they sign out.
 export function OwnerVault() {
-  return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Owner finance · open to the owner and administrators</span></div><${Money} />`;
-}
-
-function Unlock({ onDone }) {
-  const [email, setEmail] = useState('owner@gmail.my'); const [pw, setPw] = useState('Owner1234'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [shake, setShake] = useState(false);
-  const submit = async e => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { onDone(await api('POST', '/auth/login', { email, password: pw, portal: 'owner' })); }
-    catch (x) { setErr(x.message); setShake(true); setTimeout(() => setShake(false), 500); } finally { setBusy(false); }
-  };
-  return html`<div class="vault-lock full"><form class=${shake ? 'shake' : ''} onSubmit=${submit}>
-    <div class="vault-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg></div>
-    <h2>Owner sign in</h2>
-    <p>The owner has everything the admin has: the full management dashboard plus revenue, expenses and profit. There is no time limit once signed in.</p>
-    <${Field} label="Owner or admin email"><input id="ow-email" type="email" autocomplete="username" value=${email} onInput=${e => setEmail(e.target.value)} /></${Field}>
-    <${Field} label="Password"><input type="password" autocomplete="current-password" value=${pw} onInput=${e => setPw(e.target.value)} /></${Field}>
-    ${err && html`<div class="err" role="alert">${err}</div>`}
-    <button class="btn gold big" disabled=${busy || !pw}>${busy ? 'Checking…' : 'Sign in'}</button>
-    <p class="small muted">Demo: owner@gmail.my / Owner1234, or admin@gmail.my / Admin1234.</p>
-  </form></div>`;
+  return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Owner finance · revenue, expenses and profit</span></div><${Money} />`;
 }
 
 function Money() {
@@ -69,12 +48,4 @@ function Money() {
     </div>
     ${form && html`<${FormModal} title=${form.id ? 'Edit expense' : 'Add expense'} fields=${[{ k: 'date', label: 'Date', type: 'date', required: true, default: todayStr() }, { k: 'category', label: 'Category', type: 'select', options: ['Utilities', 'Supplies', 'Maintenance', 'Marketing', 'Other'], required: true, default: 'Supplies' }, { k: 'description', label: 'Description' }, { k: 'amount', label: 'Amount (RM)', type: 'number', min: 0, step: 'any', required: true }]} initial=${form} onClose=${() => setForm(null)}
       onSubmit=${async v => { form.id ? await o('PUT', `/owner/expenses/${form.id}`, v) : await o('POST', '/owner/expenses', v); toast('Expense saved'); all(); }} />`}`;
-}
-
-// Standalone owner page at #owner
-export function OwnerPage({ user, onDone, onLogout }) {
-  const ok = ['owner', 'admin'].includes(user?.role);
-  return html`<div class="owner-page"><header class="owner-top"><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira · Owner</a>
-    <span style="display:flex;gap:8px">${ok && html`<a class="btn sm gold" href="#admin">Open full dashboard</a><button class="btn sm light" onClick=${onLogout}>Sign out</button>`}</span></header>
-    <main class="main">${ok ? html`<${OwnerVault} />` : html`<${Unlock} onDone=${onDone} />`}</main></div>`;
 }

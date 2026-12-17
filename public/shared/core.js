@@ -289,7 +289,7 @@ export function createApp(deps) {
   }
   async function setRoomStatus(room, hk_status, user, staff) {
     if (!ENUMS['rooms.hk_status'].includes(hk_status)) fail(400, 'Unknown room status');
-    if (hk_status === 'inspected' && !(user.role === 'admin' || staff?.role === 'Supervisor')) fail(403, 'Only a supervisor can mark a room inspected');
+    if (hk_status === 'inspected' && !(['admin', 'owner'].includes(user.role) || staff?.role === 'Supervisor')) fail(403, 'Only a supervisor can mark a room inspected');
     const took = room.hk_status === 'cleaning' && hk_status === 'clean' ? minsSince(room.updated_at) : null;
     const r = await store.update('rooms', room.id, { hk_status, updated_by: staff?.name || user.name, updated_at: nowISO() });
     if (hk_status === 'clean' && room.hk_status !== 'clean') await award(staff, 'room', took != null ? `Cleaned room ${room.code} in ${took} min` : `Cleaned room ${room.code}`, took != null && took <= 30 ? 15 : 10);
@@ -441,9 +441,9 @@ export function createApp(deps) {
     const email = String(body.email || '').trim().toLowerCase();
     const u = (await all('users')).find(x => x.email.toLowerCase() === email);
     if (!u || !(await deps.verifyPassword(String(body.password || ''), u.password_hash))) fail(401, 'Email or password is incorrect');
-    if (body.portal === 'admin' && !['admin', 'owner'].includes(u.role)) fail(403, 'This account does not have administrator access');
-    if (body.portal === 'staff' && !['staff', 'admin'].includes(u.role)) fail(403, 'This account does not have staff access');
-    if (body.portal === 'owner' && !['owner', 'admin'].includes(u.role)) fail(403, 'Only the owner or an administrator can open the finance area');
+    if (body.portal === 'admin' && !['admin', 'owner'].includes(u.role)) fail(403, 'This account does not have owner access');
+    if (body.portal === 'staff' && !['staff', 'admin', 'owner'].includes(u.role)) fail(403, 'This account does not have staff access');
+    if (body.portal === 'owner' && !['owner', 'admin'].includes(u.role)) fail(403, 'Only the owner can open the finance area');
     return { token: await deps.signToken(u), user: publicUser(u) };
   });
   route('GET', '/auth/me', 'user', async ({ user }) => publicUser(user));
@@ -754,9 +754,9 @@ export function createApp(deps) {
   async function staffCtx(user, screen) {
     const staff = user.staff_id ? await store.get('staff', user.staff_id) : null;
     if (user.role === 'staff' && (!staff || staff.status === 'inactive')) fail(403, 'This login is not linked to an active staff member');
-    const screens = user.role === 'admin' ? SCREENS.Supervisor : (SCREENS[staff.role] || ['today']);
+    const screens = ['admin', 'owner'].includes(user.role) ? SCREENS.Supervisor : (SCREENS[staff.role] || ['today']);
     if (screen && !screens.includes(screen)) fail(403, 'Your role does not have access to this screen');
-    return { staff, screens, sup: user.role === 'admin' || staff?.role === 'Supervisor' };
+    return { staff, screens, sup: ['admin', 'owner'].includes(user.role) || staff?.role === 'Supervisor' };
   }
   route('GET', '/staff/me', 'staff', async ({ user }) => {
     const { staff, screens, sup } = await staffCtx(user);
@@ -938,9 +938,9 @@ export function createApp(deps) {
       let user = null;
       if (token) { const p = await deps.verifyToken(token); if (p) user = await store.get('users', p.id); }
       if (hit.role && !user) fail(401, 'Please sign in first');
-      if (hit.role === 'admin' && !['admin', 'owner'].includes(user.role)) fail(403, 'Administrator access only');
-      if (hit.role === 'staff' && !['staff', 'admin'].includes(user.role)) fail(403, 'Staff access only');
-      if (hit.role === 'owner' && !['owner', 'admin'].includes(user.role)) fail(403, 'Owner or administrator access only');
+      if (hit.role === 'admin' && !['admin', 'owner'].includes(user.role)) fail(403, 'Owner access only');
+      if (hit.role === 'staff' && !['staff', 'admin', 'owner'].includes(user.role)) fail(403, 'Staff access only');
+      if (hit.role === 'owner' && !['owner', 'admin'].includes(user.role)) fail(403, 'Owner access only');
       const data = await hit.fn({ body: body || {}, query: query || {}, params, user });
       return { status: method === 'POST' && !/\/(login|read|move|cancel|start|end|clock|dispatch|service|quota)/.test(path) ? 201 : 200, data };
     } catch (e) {
