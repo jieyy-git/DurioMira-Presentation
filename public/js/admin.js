@@ -1,9 +1,8 @@
-// Owner dashboard: the whole resort, including finance, for the owner.
+// ADMIN dashboard: runs the whole resort.
 import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, fmtTime, Field, Pill, toast, ask, useApi, Loading, DataTable, FormModal, Modal, Bars, Columns, Legend, Stat, Logo, label, copyText, toCsv } from './ui.js';
 import { api, MODE } from './api.js';
 import { playEffect } from './sound.js';
 import { RoomQr } from './staff.js';
-import { OwnerVault } from './owner.js';
 
 const C = { stays: '#1f3d2b', activities: '#8fa98a', durian: '#b8924a', expenses: '#b3412e' };
 const PAGES = [
@@ -13,7 +12,6 @@ const PAGES = [
   ['inventory', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zm0 0l8 4 8-4M12 11v10'],
   ['durian', 'Durian & quota', 'M12 3c-5 4-7 8-7 12a7 7 0 0014 0c0-4-2-8-7-12z'],
   ['staff', 'Staff', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0'],
-  ['finance', 'Finance', 'M4 19h16M7 16V9m5 7V5m5 11v-4'],
   ['reports', 'Reports', 'M6 3h9l4 4v14H6zM9 12h6M9 16h6'],
   ['notifications', 'Notifications', 'M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 004 0'],
   ['settings', 'Settings', 'M12 15a3 3 0 100-6 3 3 0 000 6zm7-3l2-1-2-4-2 1-2-2V4h-4v2l-2 2-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4z'],
@@ -22,16 +20,16 @@ const Icon = ({ d }) => html`<svg width="20" height="20" viewBox="0 0 24 24" fil
 const run = async (fn, ok) => { try { const r = await fn(); if (ok) toast(ok); return r; } catch (e) { toast(e.message, 'error'); throw e; } };
 
 export function AdminLogin({ onDone }) {
-  const [f, setF] = useState({ email: 'owner@gmail.my', password: 'Owner1234' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ email: 'admin@gmail.my', password: 'Admin1234' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async e => { e.preventDefault(); setErr(''); setBusy(true); try { onDone(await api('POST', '/auth/login', { ...f, portal: 'admin' })); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   return html`<div class="login-wrap"><div class="art"><img src=${IMG('pool')} alt="Pool pavilion at DurioMira" /></div>
     <form onSubmit=${submit}><a class="logo" href="#home" style="color:var(--forest)"><${Logo} /> DurioMira</a>
-      <h1 style="font-size:34px">Owner dashboard</h1><p class="muted">Sign in as the resort owner to manage everything, including revenue and profit. Guests can <a href="#home">return to the resort site</a>.</p>
+      <h1 style="font-size:34px">ADMIN</h1><p class="muted">Sign in to manage the resort. Guests can <a href="#home">return to the resort site</a>.</p>
       <${Field} label="Email"><input id="al-email" type="email" autocomplete="username" value=${f.email} onInput=${e => setF({ ...f, email: e.target.value })} /></${Field}>
       <${Field} label="Password"><input type="password" autocomplete="current-password" value=${f.password} onInput=${e => setF({ ...f, password: e.target.value })} /></${Field}>
       ${err && html`<div class="err" role="alert">${err}</div>`}
-      <button class="btn" disabled=${busy}>${busy ? 'Signing in…' : 'Sign in to dashboard'}</button>
-      <p class="small muted">Demo owner: owner@gmail.my / Owner1234</p></form></div>`;
+      <button class="btn" disabled=${busy}>${busy ? 'Signing in…' : 'Sign in as ADMIN'}</button>
+      <p class="small muted">Demo ADMIN: admin@gmail.my / Admin1234</p></form></div>`;
 }
 
 export function Admin({ page, user, onLogout }) {
@@ -39,11 +37,11 @@ export function Admin({ page, user, onLogout }) {
   const [unread, setUnread] = useState(0);
   const refreshBadge = () => api('GET', '/admin/notifications').then(n => setUnread(n.filter(x => !Number(x.read)).length)).catch(() => {});
   useEffect(() => { refreshBadge(); const t = setInterval(refreshBadge, 30000); return () => clearInterval(t); }, [page]);
-  const P = { overview: Overview, stays: Stays, activities: Activities, inventory: Inventory, durian: Durian, staff: Staff, finance: Finance, reports: Reports, notifications: Notes, settings: Settings }[page] || Overview;
+  const P = { overview: Overview, stays: Stays, activities: Activities, inventory: Inventory, durian: Durian, staff: Staff, reports: Reports, notifications: Notes, settings: Settings }[page] || Overview;
   const title = (PAGES.find(p => p[0] === page) || PAGES[0])[1];
   return html`<div class="admin">
     <aside class=${'side' + (open ? ' open' : '')} onClick=${() => setOpen(false)}>
-      <a class="logo" href="#admin"><${Logo} size=${30} /> DurioMira Owner</a>
+      <a class="logo" href="#admin"><${Logo} size=${30} /> DurioMira ADMIN</a>
       ${PAGES.map(([k, l, d]) => html`<a href=${'#admin-' + k} class=${page === k ? 'on' : ''}><${Icon} d=${d} />${l}${k === 'notifications' && unread > 0 && html`<span class="badge">${unread}</span>`}</a>`)}
       <span class="sp"></span>
       <a href="#home"><${Icon} d="M15 18l-6-6 6-6" />Guest website</a>
@@ -77,7 +75,7 @@ function Overview() {
     <div class="panels">
       <div class="panel"><h3>Stays and activity guests, last 6 months</h3><${Columns} items=${d.months} keys=${['stays', 'activity_guests']} colors=${[C.stays, C.activities]} />
         <${Legend} items=${[['Stays', C.stays], ['Activity guests', C.activities]]} />
-        <p class="small muted mt">Revenue and profit are in <a href="#admin-finance">Finance</a>.</p></div>
+</div>
       <div class="panel"><h3>Occupancy, next 14 days</h3><div class="spark">${d.occupancy.map((o, i) => html`<i class=${o.pct >= 75 ? 'hi' : ''} style=${`height:${Math.max(2, o.pct)}%`} title=${`${fmtDate(o.date)}: ${o.used}/${o.capacity} families (${o.pct}%)`}></i>`)}</div>
         <div class="legend mt"><span>${fmtDate(d.occupancy[0].date)}</span><span style="margin-left:auto">${fmtDate(d.occupancy.at(-1).date)}</span></div><p class="small muted">Gold bars are nights at 75% or more of the privacy cap.</p></div>
       <div class="panel"><h3>Upcoming check-ins <a class="btn sm ghost" href="#admin-stays">All</a></h3><div class="list">${d.upcoming.length ? d.upcoming.map(b => html`<div class="li"><div><b>${b.guest_name}</b><small>${b.unit} · ${fmtDate(b.check_in)} · ${b.guests} guests</small></div><${Pill} s=${b.status} /></div>`) : html`<p class="muted">No arrivals in the next 7 days.</p>`}</div></div>
@@ -286,8 +284,6 @@ function Staff() {
   ${form?.a && html`<${FormModal} title="Edit attendance" fields=${[{ k: 'time_in', label: 'Time in', type: 'time' }, { k: 'time_out', label: 'Time out', type: 'time' }, { k: 'status', label: 'Status', type: 'select', options: ['present', 'late', 'absent', 'leave'], required: true }]} initial=${form} onClose=${() => setForm(null)} onSubmit=${async v => { await run(() => api('PUT', `/admin/attendance/${form.id}`, v), 'Attendance saved'); reloadA(); }} />`}`;
 }
 
-// ---------------- finance ----------------
-function Finance() { return html`<${OwnerVault} />`; }
 
 // ---------------- reports ----------------
 function Reports() {
@@ -307,7 +303,6 @@ function Reports() {
       <div class="panel full"><h3>Bookings <button class="btn sm ghost" onClick=${() => exportCsv('bookings', r.bookings.list)}>${exportLabel}</button></h3><${DataTable} rows=${r.bookings.list.map((b, i) => ({ ...b, id: i }))} search=${['ref', 'guest', 'unit']} columns=${[{ k: 'ref', label: 'Ref' }, { k: 'guest', label: 'Guest' }, { k: 'unit', label: 'Unit' }, { k: 'check_in', label: 'In', render: b => fmtDate(b.check_in) }, { k: 'check_out', label: 'Out', render: b => fmtDate(b.check_out) }, { k: 'guests', label: 'Pax', num: true }, { k: 'status', label: 'Status', render: b => html`<${Pill} s=${b.status} />` }, { k: 'total', label: 'Total', num: true, render: b => RM(b.total) }]} empty="No stays in this period." /></div>
       <div class="panel"><h3>Occupancy <button class="btn sm ghost" onClick=${() => exportCsv('occupancy', r.occupancy.days)}>${exportLabel}</button></h3><${Bars} items=${r.occupancy.days.slice(0, 31).map(d => ({ label: fmtDate(d.date), value: d.pct }))} colors=${[C.stays]} fmt=${v => v + '%'} /></div>
       <div class="panel"><h3>Activities <button class="btn sm ghost" onClick=${() => exportCsv('activities', r.activities.list)}>${exportLabel}</button></h3><${Bars} items=${r.activities.list.map(a => ({ label: a.name, value: a.participants }))} colors=${[C.activities]} fmt=${v => v + ' pax'} /></div>
-      <div class="panel"><h3>Revenue</h3><p class="muted">Money figures and the period money report are in <a href="#admin-finance">Finance</a>.</p></div>
       <div class="panel"><h3>Inventory <button class="btn sm ghost" onClick=${() => exportCsv('inventory', r.inventory.moves)}>${exportLabel}</button></h3>
         <p class="small muted">Items at or below minimum</p><div class="list">${r.inventory.low.length ? r.inventory.low.map(i => html`<div class="li"><b>${i.name}</b><span class="pill danger">${i.stock}/${i.min} ${i.unit}</span></div>`) : html`<p class="muted">None.</p>`}</div>
         <p class="small muted mt">${r.inventory.moves.length} movements recorded in this period.</p></div>
@@ -339,7 +334,7 @@ function Settings() {
       <${Field} label="Default daily durian quota"><input type="number" min="0" value=${v.durian_daily_quota} onInput=${e => set('durian_daily_quota', e.target.value)} /></${Field}>
       <${Field} label="Free durians per stay"><input type="number" min="0" value=${v.free_durians_per_stay} onInput=${e => set('free_durians_per_stay', e.target.value)} /></${Field}>
     </div>${err && html`<div class="err mt">${err}</div>`}<button class="btn mt" onClick=${save}>Save settings</button></div>
-    <div class="panel"><h3>Accounts</h3><p class="small muted">Guests register on the website. The owner signs in through the owner dashboard login.</p>
+    <div class="panel"><h3>Accounts</h3><p class="small muted">Guests register on the website. The ADMIN signs in through the ADMIN login.</p>
       <div class="list">${(users || []).map(u => html`<div class="li"><div><b>${u.name}</b><small>${u.email}</small></div><${Pill} s=${['admin', 'owner'].includes(u.role) ? 'info' : 'checked_out'}>${label(u.role)}</${Pill}></div>`)}</div>
       <p class="small muted mt">${MODE === 'server' ? 'Data is stored in SQLite on the server.' : MODE === 'artifact' ? 'Hosted demo: data is stored in this page\'s database and shared with everyone who opens it.' : 'Offline demo: data lives in memory and resets on reload.'}</p></div></div>`;
 }

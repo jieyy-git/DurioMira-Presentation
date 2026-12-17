@@ -5,7 +5,6 @@ const ICONS = {
   guest: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0',
   staff: 'M9 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M13 20a6 6 0 018-5.6',
   admin: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',
-  owner: 'M6 11h12v10H6zM9 11V8a3 3 0 016 0v3',
 };
 const Icon = ({ d }) => html`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 
@@ -26,8 +25,8 @@ export function Portal() {
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
         <button class="pcard" onClick=${() => go('admin')}>
-          <span class="pcard-ic"><${Icon} d=${ICONS.owner} /></span><b>Owner</b><span>Owner dashboard: bookings, activities, ATVs, stock, durians, staff, reports and finance</span>
-          <em>owner@gmail.my · Owner1234</em><i>Enter →</i></button>
+          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>ADMIN</b><span>Management dashboard: bookings, activities, ATVs, stock, durians, staff and reports</span>
+          <em>admin@gmail.my · Admin1234</em><i>Enter →</i></button>
       </div>
       <p class="portal-foot">Tip: press the <b>Start</b> button at the bottom-left of any page to come back here.</p>
     </div></div>`;

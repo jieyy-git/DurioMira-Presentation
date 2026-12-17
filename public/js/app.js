@@ -10,7 +10,6 @@ import { Portal, BackToStart } from './portal.js';
 const GUEST = ['home', 'stay', 'activities', 'durian', 'gallery', 'info', 'account'];
 const parse = () => { const h = location.hash.replace('#', '') || 'portal';
   if (h === 'portal') return { area: 'portal', page: 'portal' }; if (h === 'admin' || h.startsWith('admin-')) return { area: 'admin', page: h.slice(6) || 'overview' };
-  if (h === 'owner') { location.replace('#admin-finance'); return { area: 'admin', page: 'finance' }; }
   if (h === 'staff' || h.startsWith('staff-')) { const m = /^staff-room-(.+)$/.exec(h); return { area: 'staff', page: m ? 'rooms' : h.slice(6) || 'today', room: m ? decodeURIComponent(m[1]) : null }; } return { area: 'guest', page: GUEST.includes(h) ? h : 'home' }; };
 
 function SoundControl() {

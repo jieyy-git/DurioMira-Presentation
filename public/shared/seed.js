@@ -3,8 +3,7 @@
 import { createApp, addDays } from './core.js';
 
 export const DEMO_ACCOUNTS = [
-  // The owner runs the whole system: the management dashboard and finance in one place.
-  { name: "Dato' Haji Razali", email: 'owner@gmail.my', password: 'Owner1234', role: 'owner', phone: '60193214239' },
+  { name: 'Resort Admin', email: 'admin@gmail.my', password: 'Admin1234', role: 'admin', phone: '60193214239' },
   { name: 'Aina Rahman', email: 'guest@gmail.my', password: 'Guest1234', role: 'guest', phone: '0123456789' },
   // New guest with no booking yet: used in the presentation to show the surprise unlock after paying for a stay.
   { name: 'Hana Yusof', email: 'hana@gmail.my', password: 'Guest1234', role: 'guest', phone: '0172233445' },

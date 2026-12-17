@@ -9,7 +9,7 @@ export let MODE = 'server';
 let token = null;
 let local = null;
 const TOKEN_KEY = 'dm_token';
-const LOCAL_KEY = 'dm_demo_db', LOCAL_VER = 6;
+const LOCAL_KEY = 'dm_demo_db', LOCAL_VER = 7;
 export const resetLocalDemo = () => { try { localStorage.removeItem(LOCAL_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch {} location.reload(); };
 try { token = sessionStorage.getItem(TOKEN_KEY); } catch {}
 export const hasToken = () => !!token;

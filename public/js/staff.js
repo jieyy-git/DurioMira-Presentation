@@ -116,7 +116,7 @@ export function StaffApp({ page, roomCode, onLogout }) {
   const h = new Date().getHours(); const first = (me.staff?.name || me.user.name).split(' ')[0];
   return html`<div class="st">
     <header class="st-top">
-      <div class="st-hello"><small>${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${me.staff?.role || 'Owner'}</small><b>${first}</b><span class="st-clock-live">${new Date().toLocaleTimeString('en-GB')}</span></div>
+      <div class="st-hello"><small>${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${me.staff?.role || 'ADMIN'}</small><b>${first}</b><span class="st-clock-live">${new Date().toLocaleTimeString('en-GB')}</span></div>
       <div class="st-score">
         ${pulse && html`${pulse.streak > 0 && html`<div class="chip-streak" title="Days in a row on shift"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-7 1-10z"/></svg>${pulse.streak}</div>`}
 `}
