@@ -194,3 +194,13 @@ test('activities and durians are only for guests who booked a stay', async () =>
   assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date: addDays(T, 21), slot: '10:00', participants: 1 }, fresh)).status, 201);
   assert.equal((await call('GET', '/activities', null, guest)).status, 200);
 });
+
+test('ADMIN can open finance; guests and staff cannot', async () => {
+  const { call, admin, guest } = await setup();
+  const s = await call('GET', '/owner/summary', null, admin);
+  assert.equal(s.status, 200); assert.equal(s.data.months.length, 6); assert.ok(s.data.year.income > 0);
+  assert.equal((await call('GET', '/owner/finance', null, admin)).status, 200);
+  assert.equal((await call('GET', '/owner/summary', null, guest)).status, 403);
+  const hk = (await call('POST', '/auth/login', { email: 'salmah@gmail.my', password: 'Staff1234', portal: 'staff' })).data.token;
+  assert.equal((await call('GET', '/owner/summary', null, hk)).status, 403);
+});

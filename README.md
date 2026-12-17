@@ -3,7 +3,7 @@
 This is the presentation copy of [DurioMira-Resort-System](https://github.com/jieyy-git/DurioMira-Resort-System). It opens on a **start page with three choices**: **Guest**, **Staff** and **ADMIN**. Each one goes straight to that part of the system, and a **Start** button on every page returns to the choices. Demo logins are pre-filled where it helps the presentation flow.
 
 **Presentation edition rules:**
-- **ADMIN only.** There is no owner account and no finance section. The ADMIN dashboard covers bookings, activities and ATVs, inventory, durians, staff, reports, notifications and settings.
+- **ADMIN only.** There is no owner account. The ADMIN dashboard covers bookings, activities and ATVs, inventory, durians, staff, **finance** (revenue, expenses, profit and the expense list), reports, notifications and settings. Finance has no extra password or time lock. Guests and staff cannot see money figures.
 - **Activity prices.** Activities are free for staying guests and only need a booking. ATV rides (RM80), karaoke (RM10) and wayang pacak movie night (RM15) are paid at booking.
 - **Activities and durians are a surprise.** Visitors without a paid stay never see them: no menu items, sections, FAQ answers or links. Right after a guest pays for a stay, a surprise panel reveals Activities and Durian season, and both appear in the menu marked NEW. They can only be booked for dates during the stay, and the server enforces this too. Demo: sign in as the new guest hana@gmail.my (Guest1234) and book a stay to see it; guest@gmail.my is a returning guest who already has them.
 

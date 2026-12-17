@@ -1,5 +1,6 @@
-// ADMIN dashboard: runs the whole resort.
+// ADMIN dashboard: runs the whole resort, including finance.
 import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, fmtTime, Field, Pill, toast, ask, useApi, Loading, DataTable, FormModal, Modal, Bars, Columns, Legend, Stat, Logo, label, copyText, toCsv } from './ui.js';
+import { Finance } from './finance.js';
 import { api, MODE } from './api.js';
 import { playEffect } from './sound.js';
 import { RoomQr } from './staff.js';
@@ -12,6 +13,7 @@ const PAGES = [
   ['inventory', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zm0 0l8 4 8-4M12 11v10'],
   ['durian', 'Durian & quota', 'M12 3c-5 4-7 8-7 12a7 7 0 0014 0c0-4-2-8-7-12z'],
   ['staff', 'Staff', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0'],
+  ['finance', 'Finance', 'M4 19h16M7 16V9m5 7V5m5 11v-4'],
   ['reports', 'Reports', 'M6 3h9l4 4v14H6zM9 12h6M9 16h6'],
   ['notifications', 'Notifications', 'M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 004 0'],
   ['settings', 'Settings', 'M12 15a3 3 0 100-6 3 3 0 000 6zm7-3l2-1-2-4-2 1-2-2V4h-4v2l-2 2-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4z'],
@@ -37,7 +39,7 @@ export function Admin({ page, user, onLogout }) {
   const [unread, setUnread] = useState(0);
   const refreshBadge = () => api('GET', '/admin/notifications').then(n => setUnread(n.filter(x => !Number(x.read)).length)).catch(() => {});
   useEffect(() => { refreshBadge(); const t = setInterval(refreshBadge, 30000); return () => clearInterval(t); }, [page]);
-  const P = { overview: Overview, stays: Stays, activities: Activities, inventory: Inventory, durian: Durian, staff: Staff, reports: Reports, notifications: Notes, settings: Settings }[page] || Overview;
+  const P = { overview: Overview, stays: Stays, activities: Activities, inventory: Inventory, durian: Durian, staff: Staff, finance: Finance, reports: Reports, notifications: Notes, settings: Settings }[page] || Overview;
   const title = (PAGES.find(p => p[0] === page) || PAGES[0])[1];
   return html`<div class="admin">
     <aside class=${'side' + (open ? ' open' : '')} onClick=${() => setOpen(false)}>

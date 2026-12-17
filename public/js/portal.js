@@ -25,7 +25,7 @@ export function Portal() {
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
         <button class="pcard" onClick=${() => go('admin')}>
-          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>ADMIN</b><span>Management dashboard: bookings, activities, ATVs, stock, durians, staff and reports</span>
+          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>ADMIN</b><span>Management dashboard: bookings, activities, ATVs, stock, durians, staff, finance and reports</span>
           <em>admin@gmail.my · Admin1234</em><i>Enter →</i></button>
       </div>
       <p class="portal-foot">Tip: press the <b>Start</b> button at the bottom-left of any page to come back here.</p>
