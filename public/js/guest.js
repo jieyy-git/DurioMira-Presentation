@@ -1,5 +1,5 @@
 // Guest website: home, stays, activities, durian season, gallery, info, account.
-import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, Modal, Field, Pill, toast, ask, useApi, Lightbox, Logo, label } from './ui.js';
+import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, Modal, Field, Pill, toast, ask, useApi, Lightbox, Logo, Brand, label } from './ui.js';
 import { api } from './api.js';
 import { playEffect } from './sound.js';
 
@@ -21,10 +21,10 @@ export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
   const links = [['home', 'Home'], ['stay', 'Stay'], ...(access?.eligible ? [['activities', 'Activities'], ['durian', 'Durian season']] : []), ['gallery', 'Gallery'], ['info', 'Contact & FAQ']];
   return html`<header class=${'nav' + (solid ? ' solid' : '')}>
     <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(o => !o)}><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button>
-    <a class="logo" href="#home"><${Logo} /> DurioMira</a>
+    <a class="logo" href="#home"><${Brand} light=${!solid} h=${46} /></a>
     <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${(route === k ? 'on' : '') + (access?.fresh && (k === 'activities' || k === 'durian') ? ' fresh' : '')}>${l}</a>`)}</nav>
     <div class="right">
-      ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${['admin', 'owner'].includes(user.role) ? '#admin' : '#account'}>${['admin', 'owner'].includes(user.role) ? 'ADMIN' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
+      ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${['admin', 'owner'].includes(user.role) ? '#admin' : '#account'}>${['admin', 'owner'].includes(user.role) ? 'Admin' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
              : html`<button class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} onClick=${onLogin}>Sign in</button>`}
       <button class="btn sm gold" onClick=${() => go('stay')}>Book a stay</button>
     </div>
@@ -268,9 +268,9 @@ export function InfoSection({ ok }) {
 
 export function Footer({ access } = {}) {
   return html`<footer class="foot-site"><div class="wrap">
-    <div><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira Farm Resort</a><p class="mt">An eco-resort and durian orchard in Hulu Langat, Selangor. Operated by Intralink Properties Sdn. Bhd.</p></div>
+    <div><a class="logo" href="#home"><${Brand} light h=${60} /></a><p class="mt">An eco-resort and durian orchard in Hulu Langat, Selangor. Operated by Intralink Properties Sdn. Bhd.</p></div>
     <div><b>Explore</b><p><a href="#stay">Stay</a><br/>${access?.eligible && html`<a href="#activities">Activities</a><br/><a href="#durian">Durian season</a><br/>`}<a href="#gallery">Gallery</a></p></div>
-    <div><b>Staff</b><p><a href="#admin">ADMIN</a><br/><a href="#staff">Staff app</a><br/><a href="#info">Contact and FAQ</a></p><p class="small">ISP640 Group 4 · CDCS2595A</p></div>
+    <div><b>Staff</b><p><a href="#admin">Admin</a><br/><a href="#staff">Staff app</a><br/><a href="#info">Contact and FAQ</a></p><p class="small">ISP640 Group 4 · CDCS2595A</p></div>
   </div></footer>`;
 }
 

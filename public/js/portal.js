@@ -1,5 +1,5 @@
 // Presentation start page: pick who you are, then jump straight to that part of the system.
-import { html, IMG, Logo } from './ui.js';
+import { html, IMG, Logo, Brand } from './ui.js';
 
 const ICONS = {
   guest: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0',
@@ -13,10 +13,9 @@ export function Portal() {
   return html`<div class="portal">
     <img class="portal-bg" src=${IMG('waterfall')} alt="" />
     <div class="portal-in">
-      <div class="portal-head"><span class="logo" style="color:#fff;justify-content:center"><${Logo} size=${44} /> DurioMira</span>
+      <div class="portal-head"><${Brand} light h=${84} />
         <h1>Integrated Resort Operational & Inventory Management System</h1>
-        <p>DurioMira Farm Resort, Hulu Langat · ISP640 Group 4 · CDCS2595A</p>
-        <p class="portal-q">Who are you?</p></div>
+        <p>DurioMira Farm Resort, Hulu Langat · ISP640 Group 4 · CDCS2595A</p></div>
       <div class="portal-cards">
         <button class="pcard" onClick=${() => go('home')}>
           <span class="pcard-ic"><${Icon} d=${ICONS.guest} /></span><b>Guest</b><span>Resort website: book and pay for a stay, then a surprise unlocks</span>
@@ -25,7 +24,7 @@ export function Portal() {
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
         <button class="pcard" onClick=${() => go('admin')}>
-          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>ADMIN</b><span>Management dashboard: bookings, activities, ATVs, stock, durians, staff, finance and reports</span>
+          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>Admin</b><span>Management dashboard: bookings, activities, ATVs, stock, durians, staff, finance and reports</span>
           <em>admin@gmail.my · Admin1234</em><i>Enter →</i></button>
       </div>
       <p class="portal-foot">Tip: press the <b>Start</b> button at the bottom-left of any page to come back here.</p>

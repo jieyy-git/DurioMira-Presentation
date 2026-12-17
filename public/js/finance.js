@@ -1,4 +1,4 @@
-// ADMIN finance page: revenue, expenses and profit. No password or time lock.
+// Admin finance page: revenue, expenses and profit. No password or time lock.
 import { html, useState, useEffect, RM, todayStr, fmtDate, Field, toast, ask, DataTable, FormModal, Bars, Columns, Legend, Stat, Logo, Loading } from './ui.js';
 import { api } from './api.js';
 

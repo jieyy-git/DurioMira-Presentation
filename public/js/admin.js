@@ -1,5 +1,5 @@
-// ADMIN dashboard: runs the whole resort, including finance.
-import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, fmtTime, Field, Pill, toast, ask, useApi, Loading, DataTable, FormModal, Modal, Bars, Columns, Legend, Stat, Logo, label, copyText, toCsv } from './ui.js';
+// Admin dashboard: runs the whole resort, including finance.
+import { html, useState, useEffect, useMemo, IMG, RM, todayStr, addDays, fmtDate, fmtTime, Field, Pill, toast, ask, useApi, Loading, DataTable, FormModal, Modal, Bars, Columns, Legend, Stat, Logo, Brand, label, copyText, toCsv } from './ui.js';
 import { Finance } from './finance.js';
 import { api, MODE } from './api.js';
 import { playEffect } from './sound.js';
@@ -25,13 +25,13 @@ export function AdminLogin({ onDone }) {
   const [f, setF] = useState({ email: 'admin@gmail.my', password: 'Admin1234' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async e => { e.preventDefault(); setErr(''); setBusy(true); try { onDone(await api('POST', '/auth/login', { ...f, portal: 'admin' })); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   return html`<div class="login-wrap"><div class="art"><img src=${IMG('pool')} alt="Pool pavilion at DurioMira" /></div>
-    <form onSubmit=${submit}><a class="logo" href="#home" style="color:var(--forest)"><${Logo} /> DurioMira</a>
-      <h1 style="font-size:34px">ADMIN</h1><p class="muted">Sign in to manage the resort. Guests can <a href="#home">return to the resort site</a>.</p>
+    <form onSubmit=${submit}><a class="logo" href="#home"><${Brand} h=${64} /></a>
+      <h1 style="font-size:34px">Admin</h1><p class="muted">Sign in to manage the resort. Guests can <a href="#home">return to the resort site</a>.</p>
       <${Field} label="Email"><input id="al-email" type="email" autocomplete="username" value=${f.email} onInput=${e => setF({ ...f, email: e.target.value })} /></${Field}>
       <${Field} label="Password"><input type="password" autocomplete="current-password" value=${f.password} onInput=${e => setF({ ...f, password: e.target.value })} /></${Field}>
       ${err && html`<div class="err" role="alert">${err}</div>`}
-      <button class="btn" disabled=${busy}>${busy ? 'Signing in…' : 'Sign in as ADMIN'}</button>
-      <p class="small muted">Demo ADMIN: admin@gmail.my / Admin1234</p></form></div>`;
+      <button class="btn" disabled=${busy}>${busy ? 'Signing in…' : 'Sign in as Admin'}</button>
+      <p class="small muted">Demo Admin: admin@gmail.my / Admin1234</p></form></div>`;
 }
 
 export function Admin({ page, user, onLogout }) {
@@ -43,7 +43,7 @@ export function Admin({ page, user, onLogout }) {
   const title = (PAGES.find(p => p[0] === page) || PAGES[0])[1];
   return html`<div class="admin">
     <aside class=${'side' + (open ? ' open' : '')} onClick=${() => setOpen(false)}>
-      <a class="logo" href="#admin"><${Logo} size=${30} /> DurioMira ADMIN</a>
+      <a class="logo side-brand" href="#admin"><${Brand} light h=${46} /><span class="side-tag">Admin</span></a>
       ${PAGES.map(([k, l, d]) => html`<a href=${'#admin-' + k} class=${page === k ? 'on' : ''}><${Icon} d=${d} />${l}${k === 'notifications' && unread > 0 && html`<span class="badge">${unread}</span>`}</a>`)}
       <span class="sp"></span>
       <a href="#home"><${Icon} d="M15 18l-6-6 6-6" />Guest website</a>
@@ -336,7 +336,7 @@ function Settings() {
       <${Field} label="Default daily durian quota"><input type="number" min="0" value=${v.durian_daily_quota} onInput=${e => set('durian_daily_quota', e.target.value)} /></${Field}>
       <${Field} label="Free durians per stay"><input type="number" min="0" value=${v.free_durians_per_stay} onInput=${e => set('free_durians_per_stay', e.target.value)} /></${Field}>
     </div>${err && html`<div class="err mt">${err}</div>`}<button class="btn mt" onClick=${save}>Save settings</button></div>
-    <div class="panel"><h3>Accounts</h3><p class="small muted">Guests register on the website. The ADMIN signs in through the ADMIN login.</p>
+    <div class="panel"><h3>Accounts</h3><p class="small muted">Guests register on the website. The Admin signs in through the Admin login.</p>
       <div class="list">${(users || []).map(u => html`<div class="li"><div><b>${u.name}</b><small>${u.email}</small></div><${Pill} s=${['admin', 'owner'].includes(u.role) ? 'info' : 'checked_out'}>${label(u.role)}</${Pill}></div>`)}</div>
       <p class="small muted mt">${MODE === 'server' ? 'Data is stored in SQLite on the server.' : MODE === 'artifact' ? 'Hosted demo: data is stored in this page\'s database and shared with everyone who opens it.' : 'Offline demo: data lives in memory and resets on reload.'}</p></div></div>`;
 }

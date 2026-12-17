@@ -145,4 +145,6 @@ export function toCsv(rows) {
   return [keys.join(','), ...rows.map(r => keys.map(k => esc(r[k])).join(','))].join('\n');
 }
 
+// Official DurioMira Farm Resort logo (from duriomira.my). light = cream version for dark backgrounds.
+export const Brand = ({ light, h = 44 }) => html`<img class="brand" src=${light ? 'img/logo-light.png' : 'img/logo.png'} alt="DurioMira Farm Resort" style=${`height:${h}px`} />`;
 export const Logo = ({ size = 34 }) => html`<svg width=${size} height=${size} viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#b8924a"/><path d="M20 7c-6 5-9 10-9 15a9 9 0 0018 0c0-5-3-10-9-15z" fill="#1f3d2b"/><path d="M14 22l3-3 3 3 3-3 3 3M15 26l2.5-2.5L20 26l2.5-2.5L25 26" stroke="#e9d9b4" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`;
