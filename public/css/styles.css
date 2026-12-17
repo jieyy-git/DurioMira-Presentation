@@ -399,9 +399,17 @@ body:has(.admin) .back-start,body:has(.owner-page) .back-start{left:auto;right:1
 .confetti{position:absolute;inset:0;pointer-events:none}
 .confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:conf 2.4s ease-in forwards}
 @keyframes conf{to{top:110%;transform:rotate(540deg)}}
-.nav nav a.fresh{position:relative;color:var(--gold2)!important}
-.nav nav a.fresh::after{content:'NEW';position:absolute;top:-8px;right:-14px;font-size:9px;font-weight:800;background:var(--gold);color:#1d1a12;padding:1px 5px;border-radius:6px;animation:giftshake .6s ease-in-out infinite alternate}
-@media (prefers-reduced-motion:reduce){.gift,.confetti i,.gift-box,.nav nav a.fresh::after{animation:none}.confetti{display:none}}
+/* surprise: newly unlocked menu items pop in, shimmer gold and wear a NEW badge */
+.nav nav a.fresh{position:relative;font-weight:700;color:#fff!important;background:linear-gradient(110deg,#b8924a 0%,#e3c27a 45%,#fff3d1 50%,#e3c27a 55%,#b8924a 100%);background-size:250% 100%;box-shadow:0 0 0 0 rgba(227,194,122,.7);animation:navpop .8s cubic-bezier(.2,1.6,.4,1) both,navshine 2.6s linear .8s infinite,navglow 2s ease-in-out .8s infinite;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.nav nav a.fresh + a.fresh{animation-delay:.25s,1.05s,1.05s}
+.nav nav a.fresh::after{content:'NEW';position:absolute;top:-9px;right:-8px;font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;background:#c0392b;color:#fff;padding:3px 6px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.3);animation:giftshake .6s ease-in-out infinite alternate;text-shadow:none}
+.nav nav a.fresh::before{content:'✦';position:absolute;left:-6px;top:-10px;color:#e3c27a;font-size:13px;animation:sparkle 1.6s ease-in-out infinite;text-shadow:none}
+@keyframes navpop{0%{opacity:0;transform:translateY(-26px) scale(.4) rotate(-8deg)}60%{opacity:1;transform:translateY(4px) scale(1.15) rotate(2deg)}100%{transform:none}}
+@keyframes navshine{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes navglow{0%,100%{box-shadow:0 0 0 0 rgba(227,194,122,.65)}50%{box-shadow:0 0 0 8px rgba(227,194,122,0)}}
+@keyframes sparkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(90deg)}}
+.toasts{top:86px}
+@media (prefers-reduced-motion:reduce){.gift,.confetti i,.gift-box,.nav nav a.fresh,.nav nav a.fresh::after,.nav nav a.fresh::before{animation:none}.confetti{display:none}}
 
 .card .ph .price.free{background:var(--gold);color:#1d1a12}
 
@@ -411,3 +419,4 @@ body:has(.admin) .back-start,body:has(.owner-page) .back-start{left:auto;right:1
 .side .side-brand .brand{max-width:100%;height:auto!important;width:190px}
 .side-tag{font:700 13px Inter,system-ui,sans-serif;letter-spacing:.04em;background:var(--gold);color:#1d1a12;padding:3px 10px;border-radius:999px}
 @media(max-width:860px){.nav .brand{height:36px!important}}
+.burger.has-new{position:relative}.burger.has-new::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 2px #fff;animation:giftshake .6s ease-in-out infinite alternate}

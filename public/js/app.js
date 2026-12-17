@@ -3,6 +3,7 @@ import { render } from '../vendor/preact-htm.js';
 import { initApi, api, setToken, hasToken, MODE, resetLocalDemo } from './api.js';
 import { onSound, toggleSound, setVolume, armAmbient } from './sound.js';
 import { GuestNav, GuestSite, Account, LoginModal, Footer } from './guest.js';
+import { markUnlocked } from './guest.js';
 import { Admin, AdminLogin } from './admin.js';
 import { StaffApp, StaffLogin } from './staff.js';
 import { Portal, BackToStart } from './portal.js';
@@ -28,7 +29,7 @@ function App() {
   const [r, setR] = useState(parse());
   const [user, setUser] = useState(null); const [ready, setReady] = useState(false); const [status, setStatus] = useState('Loading the resort…');
   const [login, setLogin] = useState(null); const [access, setAccess] = useState(null);
-  const refreshAccess = () => user ? api('GET', '/my/access').then(a => setAccess(prev => ({ ...a, fresh: !!(prev && (prev.fresh || (!prev.eligible && a.eligible))) }))).catch(() => setAccess(null)) : Promise.resolve(setAccess(null));
+  const refreshAccess = () => user ? api('GET', '/my/access').then(a => setAccess(prev => { const fresh = !!(prev && (prev.fresh || (!prev.eligible && a.eligible))); if (fresh && !prev.fresh) markUnlocked(user.id); return { ...a, fresh }; })).catch(() => setAccess(null)) : Promise.resolve(setAccess(null));
   useEffect(() => { refreshAccess(); }, [user?.id]);
   useEffect(() => {
     const f = () => { const n = parse(); if (n.area === 'portal') { setToken(null); setUser(null); } setR(n); }; addEventListener('hashchange', f);

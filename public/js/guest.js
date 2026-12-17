@@ -15,14 +15,28 @@ const priceTag = a => isPaid(a) ? `${RM(a.price)} / person` : 'Free for guests';
 
 const galleryFor = ok => GALLERY.filter(([n]) => ok || n !== 'atv');
 
+// The surprise: after a stay is paid, Activities and Durian season pop into the menu with a NEW badge.
+// The badge is remembered (also after a reload) until the guest opens that page.
+const unlockKey = id => 'dm_unlocked_' + id;
+const readUnlocked = id => { try { return JSON.parse(localStorage.getItem(unlockKey(id)) || '[]'); } catch { return []; } };
+const writeUnlocked = (id, keys) => { try { localStorage.setItem(unlockKey(id), JSON.stringify(keys)); } catch {} };
+export const markUnlocked = id => writeUnlocked(id, ['activities', 'durian']);
+
 export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
+  const [fresh, setFresh] = useState([]);
+  useEffect(() => { setFresh(user && access?.eligible ? readUnlocked(user.id) : []); }, [user?.id, access?.eligible, access?.fresh]);
+  useEffect(() => {
+    if (!user || !fresh.includes(route)) return;
+    const t = setTimeout(() => { const left = fresh.filter(k => k !== route); writeUnlocked(user.id, left); setFresh(left); }, 1200);
+    return () => clearTimeout(t);
+  }, [route, fresh]);
   const [solid, setSolid] = useState(false); const [open, setOpen] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 60 || route !== 'home'); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [route]);
   const links = [['home', 'Home'], ['stay', 'Stay'], ...(access?.eligible ? [['activities', 'Activities'], ['durian', 'Durian season']] : []), ['gallery', 'Gallery'], ['info', 'Contact & FAQ']];
   return html`<header class=${'nav' + (solid ? ' solid' : '')}>
-    <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(o => !o)}><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button class=${'burger' + (fresh.length ? ' has-new' : '')} aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(o => !o)}><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button>
     <a class="logo" href="#home"><${Brand} light=${!solid} h=${46} /></a>
-    <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${(route === k ? 'on' : '') + (access?.fresh && (k === 'activities' || k === 'durian') ? ' fresh' : '')}>${l}</a>`)}</nav>
+    <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${(route === k ? 'on' : '') + (fresh.includes(k) ? ' fresh' : '')}>${l}</a>`)}</nav>
     <div class="right">
       ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${['admin', 'owner'].includes(user.role) ? '#admin' : '#account'}>${['admin', 'owner'].includes(user.role) ? 'Admin' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
              : html`<button class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} onClick=${onLogin}>Sign in</button>`}
