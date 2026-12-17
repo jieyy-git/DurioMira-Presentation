@@ -421,4 +421,4 @@ body:has(.admin) .back-start,body:has(.owner-page) .back-start{left:auto;right:1
 @media(max-width:860px){.nav .brand{height:36px!important}}
 .burger.has-new{position:relative}.burger.has-new::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 2px #fff;animation:giftshake .6s ease-in-out infinite alternate}
 /* guest site: keep the demo notice pinned above the menu so no gap opens when scrolling */
-body:has(.nav) .demo-banner{position:sticky;top:0}
+body:has(.nav) .demo-banner{position:fixed;top:0;left:0;right:0;z-index:41}
