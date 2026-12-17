@@ -29,7 +29,9 @@ function SoundControl() {
 function App() {
   const [r, setR] = useState(parse());
   const [user, setUser] = useState(null); const [ready, setReady] = useState(false); const [status, setStatus] = useState('Loading the resort…');
-  const [login, setLogin] = useState(null);
+  const [login, setLogin] = useState(null); const [access, setAccess] = useState(null);
+  const refreshAccess = () => user ? api('GET', '/my/access').then(setAccess).catch(() => setAccess(null)) : setAccess(null);
+  useEffect(() => { refreshAccess(); }, [user?.id]);
   useEffect(() => {
     const f = () => { const n = parse(); if (n.area === 'portal') { setToken(null); setUser(null); } setR(n); }; addEventListener('hashchange', f);
     const out = () => { setUser(null); toast('Your session ended. Please sign in again.', 'warn'); }; addEventListener('dm-logout', out);
@@ -48,8 +50,8 @@ function App() {
   if (r.area === 'owner') return html`${banner}<${OwnerPage} /><${BackToStart} /><${Toasts} /><${AskHost} />`;
   if (r.area === 'staff') return html`${banner}${user && ['staff', 'admin'].includes(user.role) ? html`<${StaffApp} page=${r.page} roomCode=${r.room} onLogout=${() => { setToken(null); setUser(null); }} />` : html`<${StaffLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
   if (r.area === 'admin') return html`${banner}${user?.role === 'admin' ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast('Signed in to the dashboard'); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
-  return html`${banner}<${GuestNav} route=${r.page} user=${user} onLogin=${openLogin} onLogout=${logout} go=${go} />
-    ${r.page === 'account' ? html`<${Account} user=${user} onLogin=${openLogin} />` : html`<${GuestSite} route=${r.page} user=${user} onLogin=${openLogin} go=${go} />`}
+  return html`${banner}<${GuestNav} route=${r.page} user=${user} onLogin=${openLogin} onLogout=${logout} go=${go} access=${access} />
+    ${r.page === 'account' ? html`<${Account} user=${user} onLogin=${openLogin} />` : html`<${GuestSite} route=${r.page} user=${user} onLogin=${openLogin} go=${go} access=${access} refreshAccess=${refreshAccess} />`}
     <${Footer} /><${SoundControl} /><${BackToStart} />
     ${login && html`<${LoginModal} onClose=${() => setLogin(null)} onDone=${done} />`}
     <${Toasts} /><${AskHost} />`;

@@ -5,7 +5,7 @@ import { api } from './api.js';
 
 let ownerToken = null, ownerUntil = 0;
 const C = { stays: '#1f3d2b', activities: '#8fa98a', durian: '#b8924a', expenses: '#b3412e' };
-const o = (m, p, b) => api(m, p, b, { token: ownerToken });
+const o = (m, p, b) => api(m, p, b, ownerToken ? { token: ownerToken } : {});
 
 function useOwner(path, deps = []) {
   const [d, setD] = useState(null); const [n, setN] = useState(0); const [err, setErr] = useState(null);
@@ -13,7 +13,8 @@ function useOwner(path, deps = []) {
   return [d, () => setN(x => x + 1), err];
 }
 
-export function OwnerVault({ standalone }) {
+export function OwnerVault({ standalone, asAdmin }) {
+  if (asAdmin) return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Owner finance · open to you as administrator</span></div><${Money} />`;
   const [open, setOpen] = useState(!!ownerToken && Date.now() < ownerUntil);
   const [left, setLeft] = useState(0);
   const lock = (msg) => { ownerToken = null; ownerUntil = 0; setOpen(false); if (msg) toast(msg, 'warn'); };
@@ -37,12 +38,12 @@ function Unlock({ onOpen, standalone }) {
   return html`<div class=${'vault-lock' + (standalone ? ' full' : '')}><form class=${shake ? 'shake' : ''} onSubmit=${submit}>
     <div class="vault-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg></div>
     <h2>Owner finance</h2>
-    <p>Revenue, expenses and profit are visible to the owner only. Enter the owner password to unlock for 30 minutes.</p>
-    <${Field} label="Owner email"><input id="ow-email" type="email" autocomplete="username" value=${email} onInput=${e => setEmail(e.target.value)} /></${Field}>
-    <${Field} label="Owner password"><input type="password" autocomplete="current-password" value=${pw} onInput=${e => setPw(e.target.value)} /></${Field}>
+    <p>Revenue, expenses and profit are for the owner and administrators. Sign in with the owner or admin account to unlock for 30 minutes.</p>
+    <${Field} label="Owner or admin email"><input id="ow-email" type="email" autocomplete="username" value=${email} onInput=${e => setEmail(e.target.value)} /></${Field}>
+    <${Field} label="Password"><input type="password" autocomplete="current-password" value=${pw} onInput=${e => setPw(e.target.value)} /></${Field}>
     ${err && html`<div class="err" role="alert">${err}</div>`}
     <button class="btn gold big" disabled=${busy || !pw}>${busy ? 'Checking…' : 'Unlock finance'}</button>
-    <p class="small muted">Demo owner: owner@gmail.my / Owner1234. The unlock is never saved: reloading the page locks it again.</p>
+    <p class="small muted">Demo: owner@gmail.my / Owner1234, or admin@gmail.my / Admin1234. The unlock is never saved: reloading the page locks it again.</p>
   </form></div>`;
 }
 

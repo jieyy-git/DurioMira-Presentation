@@ -443,7 +443,7 @@ export function createApp(deps) {
     if (!u || !(await deps.verifyPassword(String(body.password || ''), u.password_hash))) fail(401, 'Email or password is incorrect');
     if (body.portal === 'admin' && u.role !== 'admin') fail(403, 'This account does not have administrator access');
     if (body.portal === 'staff' && !['staff', 'admin'].includes(u.role)) fail(403, 'This account does not have staff access');
-    if (body.portal === 'owner' && u.role !== 'owner') fail(403, 'Only the owner can open the finance area');
+    if (body.portal === 'owner' && !['owner', 'admin'].includes(u.role)) fail(403, 'Only the owner or an administrator can open the finance area');
     if (body.portal !== 'owner' && u.role === 'owner' && body.portal) fail(403, 'Use the owner finance login');
     return { token: await deps.signToken(u, body.portal === 'owner' ? '30m' : undefined), user: publicUser(u) };
   });
@@ -457,12 +457,28 @@ export function createApp(deps) {
     const units = (await all('units')).filter(u => u.status === 'active');
     return Promise.all(units.map(async u => ({ ...u, availability: await unitLoad(u, ci, co), check_in: ci, check_out: co })));
   });
-  route('GET', '/activities', null, async ({ query }) => {
+  // Activities and durians are private: only guests holding a stay booking can see or book them.
+  const GUEST_STAY = ['pending', 'confirmed', 'checked_in'];
+  async function staysOf(user) {
+    const units = await all('units');
+    return (await all('bookings')).filter(b => eq(b.user_id, user.id) && GUEST_STAY.includes(b.status) && b.check_out >= today())
+      .sort((a, b) => a.check_in.localeCompare(b.check_in)).map(b => ({ ref: b.ref, unit: units.find(u => eq(u.id, b.unit_id))?.name, check_in: b.check_in, check_out: b.check_out, status: b.status }));
+  }
+  async function needStay(user, date) {
+    if (user.role !== 'guest') return;
+    const stays = await staysOf(user);
+    if (!stays.length) fail(403, 'Activities and durians are for DurioMira guests only. Book a stay first to unlock them');
+    if (date && !stays.some(st => date >= st.check_in && date <= st.check_out)) fail(409, `Choose a date during your stay (${stays.map(st => `${st.check_in} to ${st.check_out}`).join(', ')})`);
+  }
+  route('GET', '/my/access', 'user', async ({ user }) => { const stays = user.role === 'guest' ? await staysOf(user) : []; return { eligible: user.role !== 'guest' || stays.length > 0, stays }; });
+  route('GET', '/activities', 'user', async ({ query, user }) => {
+    await needStay(user);
     const date = isDay(query.date) ? query.date : today();
     const acts = (await all('activities')).filter(a => Number(a.active));
     return Promise.all(acts.map(async a => { const slots = await slotUsage(a, date); return { ...a, date, slots_detail: slots, remaining: slots.reduce((s, x) => s + x.remaining, 0) }; }));
   });
-  route('GET', '/durian', null, async ({ query }) => {
+  route('GET', '/durian', 'user', async ({ query, user }) => {
+    await needStay(user);
     const s = await settings(); const date = isDay(query.date) ? query.date : today();
     return { season_start: s.durian_season_start, season_end: s.durian_season_end, free_per_stay: s.free_durians_per_stay, quota: await durianQuota(date), varieties: (await all('durian_varieties')).map(v => ({ id: v.id, name: v.name, grade: v.grade, price: v.price, available: Number(v.stock) > 0, stock: v.stock, notes: v.notes })) };
   });
@@ -475,8 +491,9 @@ export function createApp(deps) {
 
   // ---------- guest ----------
   route('POST', '/bookings', 'user', ({ body, user }) => serial(() => createStay(body, user)));
-  route('POST', '/activity-bookings', 'user', ({ body, user }) => serial(() => createActivityBooking(body, user)));
+  route('POST', '/activity-bookings', 'user', ({ body, user }) => serial(async () => { await needStay(user, body.date); return createActivityBooking(body, user); }));
   route('POST', '/durian/reserve', 'user', ({ body, user }) => serial(async () => {
+    await needStay(user, body.date);
     const ref = await nextRef('DM-D', 'durian_sales');
     const row = await durianMove({ variety_id: body.variety_id, date: body.date, qty: body.qty, type: 'reservation', customer: user.name, ref });
     await notify('durian', 'success', 'Durian reservation', `${ref}: ${user.name}, ${row.qty} fruits for ${row.date}`);
@@ -924,7 +941,7 @@ export function createApp(deps) {
       if (hit.role && !user) fail(401, 'Please sign in first');
       if (hit.role === 'admin' && user.role !== 'admin') fail(403, 'Administrator access only');
       if (hit.role === 'staff' && !['staff', 'admin'].includes(user.role)) fail(403, 'Staff access only');
-      if (hit.role === 'owner' && user.role !== 'owner') fail(403, 'Owner password required');
+      if (hit.role === 'owner' && !['owner', 'admin'].includes(user.role)) fail(403, 'Owner or administrator access only');
       const data = await hit.fn({ body: body || {}, query: query || {}, params, user });
       return { status: method === 'POST' && !/\/(login|read|move|cancel|start|end|clock|dispatch|service|quota)/.test(path) ? 201 : 200, data };
     } catch (e) {

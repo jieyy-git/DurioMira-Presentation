@@ -382,3 +382,18 @@ button.pcard:hover,button.pcard:focus-visible,.pcard.split:hover{transform:trans
 .back-start:hover{background:#c9a35b}
 body:has(.st-nav) .back-start{bottom:84px}
 body:has(.admin) .back-start,body:has(.owner-page) .back-start{left:auto;right:16px}
+
+/* guests-only activities and durians */
+.go-card{max-width:820px;margin:0 auto;text-align:center;display:grid;gap:12px;justify-items:center;background:#fff;border:1px solid var(--line);border-radius:26px;padding:clamp(24px,5vw,48px);box-shadow:var(--shadow)}
+.go-card p{color:var(--muted);max-width:60ch}
+.go-lock{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:var(--gold2)}
+.go-perks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;margin-top:10px}
+@media(max-width:700px){.go-perks{grid-template-columns:1fr 1fr}}
+.go-perks figure{margin:0;position:relative;border-radius:14px;overflow:hidden}
+.go-perks img{aspect-ratio:1;object-fit:cover;width:100%;filter:saturate(.7) brightness(.8)}
+.go-perks figcaption{position:absolute;inset:auto 0 0;padding:8px;color:#fff;font-size:13px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:left}
+.gt{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+@media(max-width:860px){.gt{grid-template-columns:1fr}}
+.gt-pics{position:relative;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:10px;height:320px}
+.gt-pics img{width:100%;height:100%;object-fit:cover;border-radius:16px;filter:saturate(.75)}.gt-pics img:first-child{grid-row:span 2}
+.gt-lock{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:6px;background:var(--forest);color:var(--gold2);font-weight:700;padding:8px 14px;border-radius:999px}

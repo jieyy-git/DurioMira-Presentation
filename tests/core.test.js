@@ -48,7 +48,7 @@ test('same guest cannot double-book; guests over the unit limit are refused', as
 test('activity slots stop at their participant limit', async () => {
   const { call, guest, store } = await setup();
   const a = (await store.all('activities')).find(x => x.name === 'River Fishing');
-  const date = addDays(T, 30);
+  const date = addDays(T, 1);
   assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date, slot: '16:00', participants: a.capacity_per_slot }, guest)).status, 201);
   const r = await call('POST', '/activity-bookings', { activity_id: a.id, date, slot: '16:00', participants: 1 }, guest);
   assert.equal(r.status, 409); assert.match(r.data.error, /full/);
@@ -59,7 +59,7 @@ test('confirmed bookings deduct inventory and cancellations return it', async ()
   const atv = (await store.all('activities')).find(x => x.name === 'ATV Ride');
   const fuel = () => store.all('inventory_items').then(i => i.find(x => x.name === 'Petrol RON95').stock);
   const before = await fuel();
-  const b = (await call('POST', '/activity-bookings', { activity_id: atv.id, date: addDays(T, 20), slot: '15:00', participants: 4 }, guest)).data;
+  const b = (await call('POST', '/activity-bookings', { activity_id: atv.id, date: addDays(T, 1), slot: '15:00', participants: 4 }, guest)).data;
   assert.equal(await fuel(), before - 6);
   assert.equal((await call('POST', `/my/activity-bookings/${b.id}/cancel`, {}, guest)).status, 200);
   assert.equal(await fuel(), before);
@@ -152,13 +152,14 @@ test('staff earn points for their work and appear on the leaderboard', async () 
   assert.ok(after.badges.find(b => b.id === 'speed').earned);
 });
 
-test('money is owner-only, and owner login is separate', async () => {
+test('money is for the owner and admins only', async () => {
   const { call, admin } = await setup();
-  assert.equal((await call('GET', '/owner/summary', null, admin)).status, 403);
-  assert.equal((await call('GET', '/owner/finance', null, admin)).status, 403);
+  assert.equal((await call('GET', '/owner/summary', null, admin)).status, 200);
+  assert.equal((await call('GET', '/owner/finance', null, (await call('POST', '/auth/login', { email: 'guest@gmail.my', password: 'Guest1234' })).data.token)).status, 403);
   assert.equal((await call('GET', '/admin/overview', null, admin)).data.totals.revenue_month, undefined);
   assert.equal((await call('GET', '/admin/reports?period=monthly', null, admin)).data.revenue, undefined);
-  assert.equal((await call('POST', '/auth/login', { email: 'admin@gmail.my', password: 'Admin1234', portal: 'owner' })).status, 403);
+  assert.equal((await call('POST', '/auth/login', { email: 'admin@gmail.my', password: 'Admin1234', portal: 'owner' })).status, 200);
+  assert.equal((await call('POST', '/auth/login', { email: 'nadia@gmail.my', password: 'Staff1234', portal: 'owner' })).status, 403);
   assert.equal((await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'wrong', portal: 'owner' })).status, 401);
   const owner = (await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'Owner1234', portal: 'owner' })).data.token;
   const s = await call('GET', '/owner/summary', null, owner);
@@ -180,4 +181,23 @@ test('only the supervisor can open stock; supervisors assign timed tasks', async
   assert.equal((await call('POST', '/staff/tasks', { title: 'Fold towels', staff_id: salmah.id, due: '2030-01-01', due_time: '25:00' }, sup)).status, 400);
   const t = await call('POST', '/staff/tasks', { title: 'Fold towels', staff_id: salmah.id, due: '2030-01-01', due_time: '15:30' }, sup);
   assert.equal(t.status, 201); assert.equal(t.data.due_time, '15:30');
+});
+
+test('activities and durians are only for guests who booked a stay', async () => {
+  const { call, guest, store } = await setup();
+  const fresh = (await call('POST', '/auth/register', { name: 'New Visitor', email: 'visitor@x.my', password: 'abcd1234' })).data.token;
+  assert.equal((await call('GET', '/activities')).status, 401);
+  assert.equal((await call('GET', '/activities', null, fresh)).status, 403);
+  assert.equal((await call('GET', '/durian', null, fresh)).status, 403);
+  assert.equal((await call('GET', '/my/access', null, fresh)).data.eligible, false);
+  const a = (await store.all('activities')).find(x => x.name === 'River Dip');
+  assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date: addDays(T, 1), slot: '10:00', participants: 1 }, fresh)).status, 403);
+  // after booking a stay the same visitor is unlocked, but only for dates during the stay
+  const unit = (await store.all('units')).find(u => u.name === 'Standard Cabin');
+  assert.equal((await call('POST', '/bookings', { unit_id: unit.id, check_in: addDays(T, 20), check_out: addDays(T, 22), guests: 2 }, fresh)).status, 201);
+  assert.equal((await call('GET', '/my/access', null, fresh)).data.eligible, true);
+  assert.equal((await call('GET', '/activities', null, fresh)).status, 200);
+  assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date: addDays(T, 1), slot: '10:00', participants: 1 }, fresh)).status, 409);
+  assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date: addDays(T, 21), slot: '10:00', participants: 1 }, fresh)).status, 201);
+  assert.equal((await call('GET', '/activities', null, guest)).status, 200);
 });

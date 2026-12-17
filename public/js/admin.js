@@ -13,7 +13,7 @@ const PAGES = [
   ['inventory', 'Inventory', 'M4 7l8-4 8 4v10l-8 4-8-4zm0 0l8 4 8-4M12 11v10'],
   ['durian', 'Durian & quota', 'M12 3c-5 4-7 8-7 12a7 7 0 0014 0c0-4-2-8-7-12z'],
   ['staff', 'Staff', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0'],
-  ['finance', 'Finance (owner)', 'M6 11h12v10H6zM9 11V8a3 3 0 016 0v3'],
+  ['finance', 'Finance', 'M4 19h16M7 16V9m5 7V5m5 11v-4'],
   ['reports', 'Reports', 'M6 3h9l4 4v14H6zM9 12h6M9 16h6'],
   ['notifications', 'Notifications', 'M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 004 0'],
   ['settings', 'Settings', 'M12 15a3 3 0 100-6 3 3 0 000 6zm7-3l2-1-2-4-2 1-2-2V4h-4v2l-2 2-2-1-2 4 2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4z'],
@@ -77,7 +77,7 @@ function Overview() {
     <div class="panels">
       <div class="panel"><h3>Stays and activity guests, last 6 months</h3><${Columns} items=${d.months} keys=${['stays', 'activity_guests']} colors=${[C.stays, C.activities]} />
         <${Legend} items=${[['Stays', C.stays], ['Activity guests', C.activities]]} />
-        <p class="small muted mt">Revenue and profit are in <a href="#admin-finance">Finance</a>, unlocked with the owner password.</p></div>
+        <p class="small muted mt">Revenue and profit are in <a href="#admin-finance">Finance</a>.</p></div>
       <div class="panel"><h3>Occupancy, next 14 days</h3><div class="spark">${d.occupancy.map((o, i) => html`<i class=${o.pct >= 75 ? 'hi' : ''} style=${`height:${Math.max(2, o.pct)}%`} title=${`${fmtDate(o.date)}: ${o.used}/${o.capacity} families (${o.pct}%)`}></i>`)}</div>
         <div class="legend mt"><span>${fmtDate(d.occupancy[0].date)}</span><span style="margin-left:auto">${fmtDate(d.occupancy.at(-1).date)}</span></div><p class="small muted">Gold bars are nights at 75% or more of the privacy cap.</p></div>
       <div class="panel"><h3>Upcoming check-ins <a class="btn sm ghost" href="#admin-stays">All</a></h3><div class="list">${d.upcoming.length ? d.upcoming.map(b => html`<div class="li"><div><b>${b.guest_name}</b><small>${b.unit} · ${fmtDate(b.check_in)} · ${b.guests} guests</small></div><${Pill} s=${b.status} /></div>`) : html`<p class="muted">No arrivals in the next 7 days.</p>`}</div></div>
@@ -287,7 +287,7 @@ function Staff() {
 }
 
 // ---------------- finance ----------------
-function Finance() { return html`<${OwnerVault} />`; }
+function Finance() { return html`<${OwnerVault} asAdmin />`; }
 
 // ---------------- reports ----------------
 function Reports() {
@@ -307,7 +307,7 @@ function Reports() {
       <div class="panel full"><h3>Bookings <button class="btn sm ghost" onClick=${() => exportCsv('bookings', r.bookings.list)}>${exportLabel}</button></h3><${DataTable} rows=${r.bookings.list.map((b, i) => ({ ...b, id: i }))} search=${['ref', 'guest', 'unit']} columns=${[{ k: 'ref', label: 'Ref' }, { k: 'guest', label: 'Guest' }, { k: 'unit', label: 'Unit' }, { k: 'check_in', label: 'In', render: b => fmtDate(b.check_in) }, { k: 'check_out', label: 'Out', render: b => fmtDate(b.check_out) }, { k: 'guests', label: 'Pax', num: true }, { k: 'status', label: 'Status', render: b => html`<${Pill} s=${b.status} />` }, { k: 'total', label: 'Total', num: true, render: b => RM(b.total) }]} empty="No stays in this period." /></div>
       <div class="panel"><h3>Occupancy <button class="btn sm ghost" onClick=${() => exportCsv('occupancy', r.occupancy.days)}>${exportLabel}</button></h3><${Bars} items=${r.occupancy.days.slice(0, 31).map(d => ({ label: fmtDate(d.date), value: d.pct }))} colors=${[C.stays]} fmt=${v => v + '%'} /></div>
       <div class="panel"><h3>Activities <button class="btn sm ghost" onClick=${() => exportCsv('activities', r.activities.list)}>${exportLabel}</button></h3><${Bars} items=${r.activities.list.map(a => ({ label: a.name, value: a.participants }))} colors=${[C.activities]} fmt=${v => v + ' pax'} /></div>
-      <div class="panel"><h3>Revenue</h3><p class="muted">Money figures are owner-only. Open <a href="#admin-finance">Finance</a> and enter the owner password for the period report.</p></div>
+      <div class="panel"><h3>Revenue</h3><p class="muted">Money figures and the period money report are in <a href="#admin-finance">Finance</a>.</p></div>
       <div class="panel"><h3>Inventory <button class="btn sm ghost" onClick=${() => exportCsv('inventory', r.inventory.moves)}>${exportLabel}</button></h3>
         <p class="small muted">Items at or below minimum</p><div class="list">${r.inventory.low.length ? r.inventory.low.map(i => html`<div class="li"><b>${i.name}</b><span class="pill danger">${i.stock}/${i.min} ${i.unit}</span></div>`) : html`<p class="muted">None.</p>`}</div>
         <p class="small muted mt">${r.inventory.moves.length} movements recorded in this period.</p></div>

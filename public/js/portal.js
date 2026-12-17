@@ -27,7 +27,7 @@ export function Portal() {
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
         <div class=${'pcard split' + (pick === 'ao' ? ' open' : '')} role="group" aria-label="Admin and owner">
-          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>Admin & Owner</b><span>Management dashboard, and the owner's password-protected finance</span>
+          <span class="pcard-ic"><${Icon} d=${ICONS.admin} /></span><b>Admin & Owner</b><span>Management dashboard and finance. The admin can open both; the owner signs in to finance</span>
           <div class="pcard-two">
             <button class="btn" onClick=${() => go('admin')}><${Icon} d=${ICONS.admin} />Admin dashboard</button>
             <button class="btn gold" onClick=${() => go('owner')}><${Icon} d=${ICONS.owner} />Owner finance</button>

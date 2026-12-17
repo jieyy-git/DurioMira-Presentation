@@ -1,6 +1,10 @@
 # DurioMira Resort System: Presentation Edition
 
-This is the presentation copy of [DurioMira-Resort-System](https://github.com/jieyy-git/DurioMira-Resort-System). It opens on a **start page with three choices**: **Guest**, **Staff** and **Admin & Owner**. Each one goes straight to that part of the system, and a **Start** button on every page returns to the choices. Demo logins are pre-filled where it helps the presentation flow. The owner's finance area still needs the owner password.
+This is the presentation copy of [DurioMira-Resort-System](https://github.com/jieyy-git/DurioMira-Resort-System). It opens on a **start page with three choices**: **Guest**, **Staff** and **Admin & Owner**. Each one goes straight to that part of the system, and a **Start** button on every page returns to the choices. Demo logins are pre-filled where it helps the presentation flow.
+
+**Presentation edition rules:**
+- **Activities and durians are private.** Only guests who have booked a stay can see or book them, and only for dates during their stay. Visitors without a booking see a "For DurioMira guests only" page instead. The server enforces this too.
+- **Admins can open the owner's finance.** The admin dashboard's Finance page opens directly for administrators, and the `#owner` page accepts the owner or an admin login.
 
 **Live:** https://jieyy-git.github.io/DurioMira-Presentation/
 

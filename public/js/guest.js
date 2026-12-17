@@ -9,10 +9,10 @@ const GALLERY = [
   ['fishing-pond', 'Fishing lake'], ['cabin-slope', 'Hillside units'], ['flowers', 'Gardens'], ['porch', 'Cabin porch'], ['atv', 'ATV fleet'],
 ];
 
-export function GuestNav({ route, user, onLogin, onLogout, go }) {
+export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
   const [solid, setSolid] = useState(false); const [open, setOpen] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 60 || route !== 'home'); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [route]);
-  const links = [['home', 'Home'], ['stay', 'Stay'], ['activities', 'Activities'], ['durian', 'Durian season'], ['gallery', 'Gallery'], ['info', 'Contact & FAQ']];
+  const links = [['home', 'Home'], ['stay', 'Stay'], ...(access?.eligible ? [['activities', 'Activities'], ['durian', 'Durian season']] : []), ['gallery', 'Gallery'], ['info', 'Contact & FAQ']];
   return html`<header class=${'nav' + (solid ? ' solid' : '')}>
     <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(o => !o)}><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button>
     <a class="logo" href="#home"><${Logo} /> DurioMira</a>
@@ -51,6 +51,22 @@ function ActivityCard({ a, onBook }) {
 
 // ---------- booking flows ----------
 function needLogin(user, onLogin, then) { if (user) return then(); onLogin(then); }
+// The guest's current or next stay decides which dates activities and durians can be booked for.
+function stayWindow(stays) {
+  const t = todayStr(); const s = stays.find(x => x.check_out >= t) || stays[0];
+  if (!s) return { start: t, end: addDays(t, 180), label: '' };
+  return { start: s.check_in > t ? s.check_in : t, end: s.check_out, label: `${fmtDate(s.check_in)} to ${fmtDate(s.check_out)}` };
+}
+export function GuestOnly({ user, onLogin, go, what = 'Activities and durians' }) {
+  const perks = [['atv', 'ATV rides on hillside trails'], ['orchard-view', 'Durian orchard tours and tasting'], ['pool', 'Pool, river dip and fishing'], ['garden-path', 'Camping night and movie night']];
+  return html`<section class="sec page-top guest-only"><div class="wrap">
+    <div class="go-card"><div class="go-lock"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/></svg></div>
+      <span class="eyebrow">For DurioMira guests only</span><h2>${what} are private to our staying guests</h2>
+      <p>To keep the resort peaceful and private, activities and orchard durians are only for families who have booked a stay. ${user ? 'Book your stay and they unlock straight away in your account.' : 'Sign in, or book a stay, and they unlock straight away.'}</p>
+      <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button>${!user && html`<button class="btn ghost" onClick=${() => onLogin()}>I already booked: sign in</button>`}</div>
+      <div class="go-perks">${perks.map(([img, t]) => html`<figure><img src=${IMG(img)} alt="" loading="lazy" /><figcaption>${t}</figcaption></figure>`)}</div>
+    </div></div></section>`;
+}
 
 export function StayBooking({ unit: u0, units: all, user, onClose, dates }) {
   const [unitId, setUnitId] = useState(String(u0?.id || all?.[0]?.id || ''));
@@ -91,9 +107,10 @@ export function StayBooking({ unit: u0, units: all, user, onClose, dates }) {
   </${Modal}>`;
 }
 
-export function ActivityBooking({ activity, activities, user, onClose }) {
+export function ActivityBooking({ activity, activities, user, onClose, stays = [] }) {
   const [actId, setActId] = useState(String(activity?.id || activities?.[0]?.id));
-  const [date, setDate] = useState(todayStr()); const [slot, setSlot] = useState(''); const [p, setP] = useState(2);
+  const win = stayWindow(stays);
+  const [date, setDate] = useState(win.start); const [slot, setSlot] = useState(''); const [p, setP] = useState(2);
   const [req, setReq] = useState(''); const [list, setList] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(null);
   useEffect(() => { setList(null); api('GET', `/activities?date=${date}`).then(setList).catch(e => setErr(e.message)); }, [date, done]);
   const a = (list || activities || []).find(x => String(x.id) === actId);
@@ -115,7 +132,7 @@ export function ActivityBooking({ activity, activities, user, onClose }) {
   return html`<${Modal} title="Book an activity" image=${a && IMG(a.image)} onClose=${onClose} footer=${html`<button class="btn ghost" onClick=${onClose}>Cancel</button><button class="btn gold" disabled=${busy || !slot} onClick=${submit}>${busy ? 'Booking…' : `Confirm ${RM((a?.price || 0) * p)}`}</button>`}>
     <div class="grid2">
       <${Field} label="Activity"><select id="ab-act" value=${actId} onChange=${e => { setActId(e.target.value); const x = (list || activities).find(y => String(y.id) === e.target.value); x && playEffect(x.sound); }}>${(list || activities || []).map(x => html`<option value=${x.id}>${x.name} · ${RM(x.price)}</option>`)}</select></${Field}>
-      <${Field} label="Date"><input id="ab-date" type="date" min=${todayStr()} max=${addDays(todayStr(), 180)} value=${date} onInput=${e => setDate(e.target.value)} /></${Field}>
+      <${Field} label="Date"><input id="ab-date" type="date" min=${win.start} max=${win.end} value=${date} onInput=${e => setDate(e.target.value)} /></${Field}>
       <${Field} label="Participants"><input id="ab-p" type="number" min="1" max=${chosen?.remaining || 40} value=${p} onInput=${e => setP(Math.max(1, Number(e.target.value) || 1))} /></${Field}>
     </div>
     <div><div class="field" style="margin-bottom:6px"><span>Time slot</span></div>
@@ -135,7 +152,7 @@ function Hero({ onSearch, go }) {
       <span class="eyebrow" style="color:var(--gold2)">Hulu Langat, Selangor</span>
       <h1>Wake up to the waterfall, stay for the durians</h1>
       <p class="lead">An 8-acre eco-resort and durian orchard in the Hulu Langat hills. Fourteen cabins and glamping tents, never more than a few families at a time.</p>
-      <div class="cta"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button><button class="btn light" onClick=${() => go('activities')}>Explore activities</button></div>
+      <div class="cta"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button><button class="btn light" onClick=${() => go('gallery')}>See the resort</button></div>
       <form class="quick" onSubmit=${e => { e.preventDefault(); if (co <= ci) return toast('Check-out must be after check-in', 'error'); onSearch({ ci, co, guests: g }); }}>
         <${Field} label="Check-in"><input id="q-ci" type="date" min=${todayStr()} value=${ci} onInput=${e => { setCi(e.target.value); if (co <= e.target.value) setCo(addDays(e.target.value, 1)); }} /></${Field}>
         <${Field} label="Check-out"><input id="q-co" type="date" min=${addDays(ci, 1)} value=${co} onInput=${e => setCo(e.target.value)} /></${Field}>
@@ -170,9 +187,10 @@ function GalleryStrip({ onOpen }) {
     <p class="small muted mt">Photos from the official DurioMira Farm Resort website.</p></div></section>`;
 }
 
-export function DurianSection({ user, onLogin, compact }) {
+export function DurianSection({ user, onLogin, compact, stays = [] }) {
   const [d, reload] = useApi('/durian');
-  const [v, setV] = useState(''); const [date, setDate] = useState(todayStr()); const [qty, setQty] = useState(2); const [err, setErr] = useState(''); const [ok, setOk] = useState(null);
+  const win = stayWindow(stays);
+  const [v, setV] = useState(''); const [date, setDate] = useState(win.start); const [qty, setQty] = useState(2); const [err, setErr] = useState(''); const [ok, setOk] = useState(null);
   useEffect(() => { if (d && !v) setV(String(d.varieties.find(x => x.available)?.id || '')); }, [d]);
   const reserve = () => needLogin(user, onLogin, async () => {
     setErr(''); setOk(null);
@@ -188,7 +206,7 @@ export function DurianSection({ user, onLogin, compact }) {
     </div>
     ${!compact && html`<div class="panel" style="padding:22px"><h3>Reserve durians for pickup</h3>
       <div class="grid2"><${Field} label="Variety"><select id="dr-v" value=${v} onChange=${e => setV(e.target.value)}>${d.varieties.map(x => html`<option value=${x.id} disabled=${!x.available}>${x.name} (${RM(x.price)})</option>`)}</select></${Field}>
-      <${Field} label="Pickup date"><input id="dr-date" type="date" min=${todayStr()} value=${date} onInput=${e => setDate(e.target.value)} /></${Field}>
+      <${Field} label="Pickup date"><input id="dr-date" type="date" min=${win.start} max=${win.end} value=${date} onInput=${e => setDate(e.target.value)} /></${Field}>
       <${Field} label="Number of fruits"><input id="dr-qty" type="number" min="1" max="20" value=${qty} onInput=${e => setQty(e.target.value)} /></${Field}></div>
       <div class="summary mt"><div class="tot"><span>Total</span><span>${RM((d.varieties.find(x => String(x.id) === v)?.price || 0) * qty)}</span></div></div>
       ${err && html`<div class="err mt" role="alert">${err}</div>`}${ok && html`<div class="okbox mt">Reserved ${ok.qty} fruits for ${fmtDate(ok.date)}. Reference ${ok.ref}.</div>`}
@@ -237,19 +255,20 @@ export function InfoSection() {
 export function Footer() {
   return html`<footer class="foot-site"><div class="wrap">
     <div><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira Farm Resort</a><p class="mt">An eco-resort and durian orchard in Hulu Langat, Selangor. Operated by Intralink Properties Sdn. Bhd.</p></div>
-    <div><b>Explore</b><p><a href="#stay">Stay</a><br/><a href="#activities">Activities</a><br/><a href="#durian">Durian season</a><br/><a href="#gallery">Gallery</a></p></div>
+    <div><b>Explore</b><p><a href="#stay">Stay</a><br/><a href="#activities">Activities (guests)</a><br/><a href="#durian">Durian season (guests)</a><br/><a href="#gallery">Gallery</a></p></div>
     <div><b>Staff</b><p><a href="#admin">Admin dashboard</a><br/><a href="#staff">Staff app</a><br/><a href="#owner">Owner finance</a><br/><a href="#info">Contact and FAQ</a></p><p class="small">ISP640 Group 4 · CDCS2595A</p></div>
   </div></footer>`;
 }
 
 // ---------- pages ----------
-export function GuestSite({ route, user, onLogin, go }) {
+export function GuestSite({ route, user, onLogin, go, access, refreshAccess }) {
+  const ok = !!access?.eligible; const stays = access?.stays || [];
   const [units, reloadUnits] = useApi('/units');
-  const [acts, reloadActs] = useApi(`/activities?date=${todayStr()}`);
+  const [acts, reloadActs] = useApi(ok ? `/activities?date=${stayWindow(stays).start}` : null, [ok]);
   const [modal, setModal] = useState(null); const [lb, setLb] = useState(null); const [cat, setCat] = useState('All');
   const [search, setSearch] = useState(null);
   const [searched] = useApi(search ? `/units?check_in=${search.ci}&check_out=${search.co}` : null, [search]);
-  const close = () => { setModal(null); reloadUnits(); reloadActs(); };
+  const close = () => { setModal(null); reloadUnits(); if (ok) reloadActs(); refreshAccess?.(); };
   const bookStay = (u, dates) => needLogin(user, onLogin, () => setModal({ kind: 'stay', u, dates }));
   const bookAct = a => needLogin(user, onLogin, () => setModal({ kind: 'act', a }));
   useEffect(() => { if (route !== 'home') scrollTo(0, 0); }, [route]);
@@ -261,24 +280,33 @@ export function GuestSite({ route, user, onLogin, go }) {
     ${route === 'stay' && html`<${StaySearch} onSearch=${setSearch} />`}
     <div class="cards">${unitList ? unitList.map(u => html`<${UnitCard} u=${u} onBook=${u => bookStay(u, search)} />`) : html`<p>Loading…</p>`}</div></div></section>`;
   const ActSec = html`<section class=${'sec' + (route === 'activities' ? ' page-top' : '')} id="act-sec"><div class="wrap">
-    <div class="head"><div><span class="eyebrow">Activities</span><h2>Days full of trails, water and fruit</h2></div><p>Book online and your place is held immediately. Each card shows what is left for today.</p></div>
+    <div class="head"><div><span class="eyebrow">Activities</span><h2>Days full of trails, water and fruit</h2></div><p>Private to staying guests. ${stays.length ? `Your stay: ${stayWindow(stays).label}. ` : ''}Book any day of your stay and your place is held immediately.</p></div>
     <div class="chips" role="tablist">${cats.map(c => html`<button class=${'chip' + (cat === c ? ' on' : '')} role="tab" aria-selected=${cat === c} onClick=${() => setCat(c)}>${c}</button>`)}</div>
     <div class="cards">${acts ? acts.filter(a => cat === 'All' || a.category === cat).slice(0, route === 'home' ? 6 : 99).map(a => html`<${ActivityCard} a=${a} onBook=${bookAct} />`) : html`<p>Loading…</p>`}</div>
     ${route === 'home' && html`<p class="mt"><a class="btn ghost" href="#activities">See all activities</a></p>`}</div></section>`;
 
   return html`<main>
-    ${route === 'home' && html`<${Hero} go=${go} onSearch=${s => { setSearch(s); bookStay(null, s); }} /><${Intro} />${StaySec}${ActSec}<${Facilities} /><${DurianSection} user=${user} onLogin=${onLogin} compact /><${GalleryStrip} onOpen=${setLb} />`}
+    ${route === 'home' && html`<${Hero} go=${go} onSearch=${s => { setSearch(s); bookStay(null, s); }} /><${Intro} />${StaySec}${ok ? ActSec : html`<${GuestTeaser} user=${user} onLogin=${onLogin} go=${go} />`}<${Facilities} />${ok && html`<${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} compact />`}<${GalleryStrip} onOpen=${setLb} />`}
     ${route === 'stay' && StaySec}
-    ${route === 'activities' && ActSec}
-    ${route === 'durian' && html`<div class="page-top"><${DurianSection} user=${user} onLogin=${onLogin} /></div>`}
+    ${route === 'activities' && (ok ? ActSec : html`<${GuestOnly} user=${user} onLogin=${onLogin} go=${go} what="Activities" />`)}
+    ${route === 'durian' && (ok ? html`<div class="page-top"><${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} /></div>` : html`<${GuestOnly} user=${user} onLogin=${onLogin} go=${go} what="Orchard durians" />`)}
     ${route === 'gallery' && html`<section class="sec page-top"><div class="wrap"><div class="head"><div><span class="eyebrow">Gallery</span><h2>Facilities and grounds</h2></div><p>Photos from the official DurioMira Farm Resort website. Select a photo to enlarge it.</p></div>
       <div class="mosaic">${GALLERY.map(([n, c], i) => html`<img class=${i % 5 === 0 ? 'w t' : i % 3 === 0 ? 'w' : ''} src=${IMG(n)} alt=${c} loading="lazy" onClick=${() => setLb(IMG(n))} />`)}</div></div></section>`}
     ${route === 'info' && html`<div class="page-top"><${InfoSection} /></div>`}
     ${route === 'home' && html`<${InfoSection} />`}
     ${modal?.kind === 'stay' && html`<${StayBooking} unit=${modal.u} units=${unitList || units} dates=${modal.dates} user=${user} onClose=${close} />`}
-    ${modal?.kind === 'act' && html`<${ActivityBooking} activity=${modal.a} activities=${acts} user=${user} onClose=${close} />`}
+    ${modal?.kind === 'act' && html`<${ActivityBooking} activity=${modal.a} activities=${acts} user=${user} stays=${stays} onClose=${close} />`}
     ${lb && html`<${Lightbox} src=${lb} onClose=${() => setLb(null)} />`}
   </main>`;
+}
+
+function GuestTeaser({ user, onLogin, go }) {
+  return html`<section class="sec guest-teaser"><div class="wrap"><div class="gt">
+    <div><span class="eyebrow">Guest privileges</span><h2>Trails, water and durians, for our guests only</h2>
+      <p class="muted">ATV rides, orchard tours with durian tasting, fishing, the pool, camping night and more are reserved for families staying with us. Book a stay to see times and book them.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button>${!user && html`<button class="btn ghost" onClick=${() => onLogin()}>I already booked: sign in</button>`}</div></div>
+    <div class="gt-pics"><img src=${IMG('atv')} alt="ATV fleet" loading="lazy" /><img src=${IMG('orchard-view')} alt="Orchard" loading="lazy" /><img src=${IMG('river')} alt="River" loading="lazy" /><span class="gt-lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/></svg> Guests only</span></div>
+  </div></div></section>`;
 }
 
 function StaySearch({ onSearch }) {
