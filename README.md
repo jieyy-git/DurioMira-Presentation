@@ -28,7 +28,7 @@ Photos come from the official site, [duriomira.my](https://duriomira.my). Prices
 Every push to `main` publishes `public/` to GitHub Pages using `.github/workflows/pages.yml`. Without the Node server, the app runs the same rules from `shared/core.js` in the browser and saves the demo data in the visitor's browser. Press **Reset demo** in the yellow bar to start over. For real multi-user use with a shared database and server-side security, run the Node server below.
 
 - Guest site: `https://jieyy-git.github.io/DurioMira-Presentation/`
-- Admin: `…/#admin` · Staff app: `…/#staff` · Owner finance: `…/#owner`
+- ADMIN: `…/#admin` · Staff app: `…/#staff`
 
 ## Run it
 
@@ -122,9 +122,6 @@ How it connects:
 - **Buggy:** only checked-in guests see "Call a buggy" in My bookings. The driver's screen updates every 10 seconds and chimes on a new request.
 - **Admin:** Accommodation → Rooms shows live housekeeping status and printable QR codes for every door. Staff → Team creates or resets each person's app login.
 - **Access control:** the server checks the role on every staff request. A housekeeper calling the front-desk API gets 403.
-
-## Owner-only finance
-
 
 ## Sound
 
