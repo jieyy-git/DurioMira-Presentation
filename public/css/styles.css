@@ -402,3 +402,5 @@ body:has(.admin) .back-start,body:has(.owner-page) .back-start{left:auto;right:1
 .nav nav a.fresh{position:relative;color:var(--gold2)!important}
 .nav nav a.fresh::after{content:'NEW';position:absolute;top:-8px;right:-14px;font-size:9px;font-weight:800;background:var(--gold);color:#1d1a12;padding:1px 5px;border-radius:6px;animation:giftshake .6s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.gift,.confetti i,.gift-box,.nav nav a.fresh::after{animation:none}.confetti{display:none}}
+
+.card .ph .price.free{background:var(--gold);color:#1d1a12}

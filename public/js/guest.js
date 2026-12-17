@@ -9,6 +9,10 @@ const GALLERY = [
   ['fishing-pond', 'Fishing lake'], ['cabin-slope', 'Hillside units'], ['flowers', 'Gardens'], ['porch', 'Cabin porch'], ['atv', 'ATV fleet'],
 ];
 
+// Most activities are free for staying guests; only a few (ATV, karaoke, wayang pacak) are paid.
+const isPaid = a => Number(a?.price) > 0;
+const priceTag = a => isPaid(a) ? `${RM(a.price)} / person` : 'Free for guests';
+
 const galleryFor = ok => GALLERY.filter(([n]) => ok || n !== 'atv');
 
 export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
@@ -43,11 +47,11 @@ function UnitCard({ u, onBook }) {
 function ActivityCard({ a, onBook }) {
   const full = a.remaining === 0;
   return html`<article class="card" onMouseEnter=${() => {}}>
-    <div class="ph"><img src=${IMG(a.image)} alt=${a.name} loading="lazy" /><span class="tag">${a.category}</span><span class="price">${RM(a.price)} / person</span></div>
+    <div class="ph"><img src=${IMG(a.image)} alt=${a.name} loading="lazy" /><span class="tag">${a.category}</span><span class=${'price' + (isPaid(a) ? '' : ' free')}>${priceTag(a)}</span></div>
     <div class="bd"><h3>${a.name}</h3><p>${a.description}</p>
       <div class="meta"><span>Duration <b>${a.duration_min >= 120 ? (a.duration_min / 60) + ' h' : a.duration_min + ' min'}</b></span><span>Slots <b>${a.slots.split(',').join(' · ')}</b></span></div>
       <div class="foot"><span class=${'avail ' + (full ? 'full' : a.remaining < 6 ? 'low' : '')}>${full ? 'Fully booked today' : `${a.remaining} places left today`}</span>
-        <button class="btn sm" onClick=${() => { playEffect(a.sound); onBook(a); }}>Book now</button></div>
+        <button class="btn sm" onClick=${() => { playEffect(a.sound); onBook(a); }}>${isPaid(a) ? 'Pay and book' : 'Book free'}</button></div>
     </div></article>`;
 }
 
@@ -132,23 +136,23 @@ export function ActivityBooking({ activity, activities, user, onClose, stays = [
     if (!slot) return setErr('Please choose a time slot');
     if (chosen && p > chosen.remaining) return setErr(`Only ${chosen.remaining} places left at ${slot}`);
     setBusy(true);
-    try { const b = await api('POST', '/activity-bookings', { activity_id: actId, date, slot, participants: Number(p), requests: req }); setDone(b); playEffect(a.sound); toast('Activity booked'); }
+    try { const b = await api('POST', '/activity-bookings', { activity_id: actId, date, slot, participants: Number(p), requests: req }); setDone(b); playEffect(a.sound); toast(isPaid(a) ? 'Payment received. Activity booked' : 'Activity booked. See you there!'); }
     catch (e) { setErr(e.message); toast(e.message, 'error'); } finally { setBusy(false); }
   };
-  if (done) return html`<${Modal} title="Activity booked" image=${IMG(a.image)} onClose=${onClose} footer=${html`<a class="btn ghost" href="#account" onClick=${onClose}>My bookings</a><button class="btn" onClick=${onClose}>Done</button>`}>
+  if (done) return html`<${Modal} title=${isPaid(a) ? 'Paid and booked' : 'Activity booked'} image=${IMG(a.image)} onClose=${onClose} footer=${html`<a class="btn ghost" href="#account" onClick=${onClose}>My bookings</a><button class="btn" onClick=${onClose}>Done</button>`}>
     <div class="confirm-ok"><div class="big">${done.ref}</div></div>
-    <div class="summary"><div><span>Activity</span><b>${a.name}</b></div><div><span>When</span><b>${fmtDate(done.date)} at ${done.slot}</b></div><div><span>Participants</span><b>${done.participants}</b></div><div><span>Status</span><${Pill} s=${done.status} /></div><div class="tot"><span>Total</span><span>${RM(done.total)}</span></div></div>
+    <div class="summary"><div><span>Activity</span><b>${a.name}</b></div><div><span>When</span><b>${fmtDate(done.date)} at ${done.slot}</b></div><div><span>Participants</span><b>${done.participants}</b></div><div><span>Status</span><${Pill} s=${done.status} /></div><div class="tot"><span>${isPaid(a) ? 'Total paid' : 'Price'}</span><span>${isPaid(a) ? RM(done.total) : 'Free'}</span></div></div>
   </${Modal}>`;
-  return html`<${Modal} title="Book an activity" image=${a && IMG(a.image)} onClose=${onClose} footer=${html`<button class="btn ghost" onClick=${onClose}>Cancel</button><button class="btn gold" disabled=${busy || !slot} onClick=${submit}>${busy ? 'Booking…' : `Confirm ${RM((a?.price || 0) * p)}`}</button>`}>
+  return html`<${Modal} title="Book an activity" image=${a && IMG(a.image)} onClose=${onClose} footer=${html`<button class="btn ghost" onClick=${onClose}>Cancel</button><button class="btn gold" disabled=${busy || !slot} onClick=${submit}>${busy ? (isPaid(a) ? 'Processing payment…' : 'Booking…') : isPaid(a) ? `Pay ${RM(a.price * p)} and book` : 'Book now (free)'}</button>`}>
     <div class="grid2">
-      <${Field} label="Activity"><select id="ab-act" value=${actId} onChange=${e => { setActId(e.target.value); const x = (list || activities).find(y => String(y.id) === e.target.value); x && playEffect(x.sound); }}>${(list || activities || []).map(x => html`<option value=${x.id}>${x.name} · ${RM(x.price)}</option>`)}</select></${Field}>
+      <${Field} label="Activity"><select id="ab-act" value=${actId} onChange=${e => { setActId(e.target.value); const x = (list || activities).find(y => String(y.id) === e.target.value); x && playEffect(x.sound); }}>${(list || activities || []).map(x => html`<option value=${x.id}>${x.name} · ${isPaid(x) ? RM(x.price) : 'Free'}</option>`)}</select></${Field}>
       <${Field} label="Date"><input id="ab-date" type="date" min=${win.start} max=${win.end} value=${date} onInput=${e => setDate(e.target.value)} /></${Field}>
       <${Field} label="Participants"><input id="ab-p" type="number" min="1" max=${chosen?.remaining || 40} value=${p} onInput=${e => setP(Math.max(1, Number(e.target.value) || 1))} /></${Field}>
     </div>
     <div><div class="field" style="margin-bottom:6px"><span>Time slot</span></div>
       <div class="slotpick">${list ? slots.map(s => html`<button type="button" class=${s.slot === slot ? 'on' : ''} disabled=${s.remaining === 0} onClick=${() => setSlot(s.slot)}><b>${s.slot}</b><small>${s.remaining === 0 ? 'Full' : `${s.remaining} of ${s.capacity} left`}</small></button>`) : html`<span class="muted">Checking availability…</span>`}</div></div>
     <${Field} label="Additional requests"><textarea id="ab-req" placeholder="Children's ages, dietary needs, pickup by buggy…" value=${req} onInput=${e => setReq(e.target.value)} /></${Field}>
-    <div class="summary"><div><span>${p} × ${RM(a?.price)}</span><span>${RM((a?.price || 0) * p)}</span></div><div class="tot"><span>Total</span><span>${RM((a?.price || 0) * p)}</span></div></div>
+    ${isPaid(a) ? html`<div class="summary"><div><span>${p} × ${RM(a?.price)}</span><span>${RM((a?.price || 0) * p)}</span></div><div class="tot"><span>Total to pay now</span><span>${RM((a?.price || 0) * p)}</span></div></div>` : html`<div class="okbox">Free for staying guests. Just book to reserve your place.</div>`}
     ${err && html`<div class="err" role="alert">${err}</div>`}
   </${Modal}>`;
 }
@@ -290,7 +294,7 @@ export function GuestSite({ route, user, onLogin, go, access, refreshAccess }) {
     ${route === 'stay' && html`<${StaySearch} onSearch=${setSearch} />`}
     <div class="cards">${unitList ? unitList.map(u => html`<${UnitCard} u=${u} onBook=${u => bookStay(u, search)} />`) : html`<p>Loading…</p>`}</div></div></section>`;
   const ActSec = html`<section class=${'sec' + (route === 'activities' ? ' page-top' : '')} id="act-sec"><div class="wrap">
-    <div class="head"><div><span class="eyebrow">Activities</span><h2>Days full of trails, water and fruit</h2></div><p>Private to staying guests. ${stays.length ? `Your stay: ${stayWindow(stays).label}. ` : ''}Book any day of your stay and your place is held immediately.</p></div>
+    <div class="head"><div><span class="eyebrow">Activities</span><h2>Days full of trails, water and fruit</h2></div><p>Most are free for staying guests, just book a place. ATV rides, karaoke and wayang pacak are paid when you book. ${stays.length ? `Your stay: ${stayWindow(stays).label}. ` : ''}Book any day of your stay and your place is held immediately.</p></div>
     <div class="chips" role="tablist">${cats.map(c => html`<button class=${'chip' + (cat === c ? ' on' : '')} role="tab" aria-selected=${cat === c} onClick=${() => setCat(c)}>${c}</button>`)}</div>
     <div class="cards">${acts ? acts.filter(a => cat === 'All' || a.category === cat).slice(0, route === 'home' ? 6 : 99).map(a => html`<${ActivityCard} a=${a} onBook=${bookAct} />`) : html`<p>Loading…</p>`}</div>
     ${route === 'home' && html`<p class="mt"><a class="btn ghost" href="#activities">See all activities</a></p>`}</div></section>`;
@@ -333,7 +337,7 @@ export function Account({ user, onLogin }) {
     ${d && d.stays.some(b => b.status === 'checked_in') && html`<${BuggyPanel} />`}
     ${!d ? html`<p>Loading…</p>` : html`<div class="panels">
       <div class="panel"><h3>Stays</h3><div class="list">${d.stays.length ? d.stays.map(b => html`<div class="li"><div><b>${b.unit}</b><small>${b.ref} · ${fmtDate(b.check_in)} → ${fmtDate(b.check_out)} · ${b.guests} guests · ${RM(b.total)}</small></div><div style="display:grid;gap:6px;justify-items:end"><${Pill} s=${b.status} />${['confirmed', 'pending'].includes(b.status) && b.check_in > todayStr() && html`<button class="btn link" onClick=${() => cancel('stay', b)}>Cancel</button>`}</div></div>`) : html`<p class="muted">No stays yet.</p>`}</div></div>
-      <div class="panel"><h3>Activities</h3><div class="list">${d.activities.length ? d.activities.map(b => html`<div class="li"><div><b>${b.activity}</b><small>${b.ref} · ${fmtDate(b.date)} ${b.slot} · ${b.participants} pax · ${RM(b.total)}</small></div><div style="display:grid;gap:6px;justify-items:end"><${Pill} s=${b.status} />${b.status === 'confirmed' && html`<button class="btn link" onClick=${() => cancel('act', b)}>Cancel</button>`}</div></div>`) : html`<p class="muted">No activities yet.</p>`}</div></div>
+      <div class="panel"><h3>Activities</h3><div class="list">${d.activities.length ? d.activities.map(b => html`<div class="li"><div><b>${b.activity}</b><small>${b.ref} · ${fmtDate(b.date)} ${b.slot} · ${b.participants} pax · ${Number(b.total) ? RM(b.total) + ' paid' : 'Free'}</small></div><div style="display:grid;gap:6px;justify-items:end"><${Pill} s=${b.status} />${b.status === 'confirmed' && html`<button class="btn link" onClick=${() => cancel('act', b)}>Cancel</button>`}</div></div>`) : html`<p class="muted">No activities yet.</p>`}</div></div>
       <div class="panel"><h3>Durian reservations</h3><div class="list">${d.durians.length ? d.durians.map(s => html`<div class="li"><div><b>${s.variety}</b><small>${s.ref} · ${fmtDate(s.date)} · ${s.qty} fruits · ${RM(s.amount)}</small></div><${Pill} s=${s.status} /></div>`) : html`<p class="muted">No durian reservations.</p>`}</div></div>
     </div>`}
   </div></section>`;
