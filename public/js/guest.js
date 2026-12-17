@@ -9,6 +9,8 @@ const GALLERY = [
   ['fishing-pond', 'Fishing lake'], ['cabin-slope', 'Hillside units'], ['flowers', 'Gardens'], ['porch', 'Cabin porch'], ['atv', 'ATV fleet'],
 ];
 
+const galleryFor = ok => GALLERY.filter(([n]) => ok || n !== 'atv');
+
 export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
   const [solid, setSolid] = useState(false); const [open, setOpen] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 60 || route !== 'home'); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [route]);
@@ -16,7 +18,7 @@ export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
   return html`<header class=${'nav' + (solid ? ' solid' : '')}>
     <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(o => !o)}><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"/></svg></button>
     <a class="logo" href="#home"><${Logo} /> DurioMira</a>
-    <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${route === k ? 'on' : ''}>${l}</a>`)}</nav>
+    <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${(route === k ? 'on' : '') + (access?.fresh && (k === 'activities' || k === 'durian') ? ' fresh' : '')}>${l}</a>`)}</nav>
     <div class="right">
       ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${user.role === 'admin' ? '#admin' : '#account'}>${user.role === 'admin' ? 'Dashboard' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
              : html`<button class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} onClick=${onLogin}>Sign in</button>`}
@@ -57,18 +59,25 @@ function stayWindow(stays) {
   if (!s) return { start: t, end: addDays(t, 180), label: '' };
   return { start: s.check_in > t ? s.check_in : t, end: s.check_out, label: `${fmtDate(s.check_in)} to ${fmtDate(s.check_out)}` };
 }
-export function GuestOnly({ user, onLogin, go, what = 'Activities and durians' }) {
-  const perks = [['atv', 'ATV rides on hillside trails'], ['orchard-view', 'Durian orchard tours and tasting'], ['pool', 'Pool, river dip and fishing'], ['garden-path', 'Camping night and movie night']];
-  return html`<section class="sec page-top guest-only"><div class="wrap">
-    <div class="go-card"><div class="go-lock"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/></svg></div>
-      <span class="eyebrow">For DurioMira guests only</span><h2>${what} are private to our staying guests</h2>
-      <p>To keep the resort peaceful and private, activities and orchard durians are only for families who have booked a stay. ${user ? 'Book your stay and they unlock straight away in your account.' : 'Sign in, or book a stay, and they unlock straight away.'}</p>
-      <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button>${!user && html`<button class="btn ghost" onClick=${() => onLogin()}>I already booked: sign in</button>`}</div>
-      <div class="go-perks">${perks.map(([img, t]) => html`<figure><img src=${IMG(img)} alt="" loading="lazy" /><figcaption>${t}</figcaption></figure>`)}</div>
-    </div></div></section>`;
+
+// Shown only after a stay is paid: the guest discovers the private activities and orchard durians.
+function Surprise({ done, go }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { const t = setTimeout(() => { setOpen(true); playEffect('birds'); }, 700); return () => clearTimeout(t); }, []);
+  const conf = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ l: Math.random() * 100, d: Math.random() * 0.8, c: ['#b8924a', '#e3c27a', '#8fa98a', '#1f3d2b', '#f4ead7'][i % 5], r: Math.random() * 360 })), []);
+  if (!open) return html`<div class="gift-wait"><span class="gift-box">🎁</span> Preparing a surprise for you…</div>`;
+  return html`<div class="gift">
+    <div class="confetti" aria-hidden="true">${conf.map(c => html`<i style=${`left:${c.l}%;animation-delay:${c.d}s;background:${c.c};transform:rotate(${c.r}deg)`}></i>`)}</div>
+    <span class="eyebrow">A surprise for our guests</span>
+    <h3>You've unlocked DurioMira's private experiences</h3>
+    <p class="muted">These are kept only for families staying with us. Book them for any day of your stay, ${fmtDate(done.check_in)} to ${fmtDate(done.check_out)}.</p>
+    <div class="gift-cards">
+      <button class="gift-card" onClick=${() => go('activities')}><img src=${IMG('atv')} alt="" /><b>Activities</b><span>ATV trails, orchard tour, fishing, camping night and more</span><em>Explore activities →</em></button>
+      <button class="gift-card" onClick=${() => go('durian')}><img src=${IMG('orchard-view')} alt="" /><b>Durian season</b><span>Fresh orchard durians and 3 complimentary fruits with your stay in season</span><em>Reserve durians →</em></button>
+    </div></div>`;
 }
 
-export function StayBooking({ unit: u0, units: all, user, onClose, dates }) {
+export function StayBooking({ unit: u0, units: all, user, onClose, dates, onPaid, go }) {
   const [unitId, setUnitId] = useState(String(u0?.id || all?.[0]?.id || ''));
   const [ci, setCi] = useState(dates?.ci || addDays(todayStr(), 1)); const [co, setCo] = useState(dates?.co || addDays(todayStr(), 3));
   const [guests, setGuests] = useState(dates?.guests || 2); const [f, setF] = useState({ guest_name: user.name, email: user.email, phone: user.phone || '', requests: '' });
@@ -82,12 +91,13 @@ export function StayBooking({ unit: u0, units: all, user, onClose, dates }) {
     if (ci < todayStr()) return setErr('Check-in cannot be in the past');
     if (unit && guests > unit.max_guests) return setErr(`${unit.name} takes up to ${unit.max_guests} guests`);
     setBusy(true);
-    try { const b = await api('POST', '/bookings', { unit_id: unitId, check_in: ci, check_out: co, guests: Number(guests), ...f }); setDone(b); playEffect('chime'); toast('Your stay is confirmed'); }
+    try { const b = await api('POST', '/bookings', { unit_id: unitId, check_in: ci, check_out: co, guests: Number(guests), ...f }); setDone(b); playEffect('chime'); toast('Payment received. Your stay is confirmed'); await onPaid?.(); }
     catch (e) { setErr(e.message); toast(e.message, 'error'); } finally { setBusy(false); }
   };
-  if (done) return html`<${Modal} title="Booking confirmed" onClose=${onClose} footer=${html`<a class="btn ghost" href="#account" onClick=${onClose}>View my bookings</a><button class="btn" onClick=${onClose}>Done</button>`}>
-    <div class="confirm-ok"><div class="big">${done.ref}</div><p class="muted">A confirmation is shown in My bookings.</p></div>
+  if (done) return html`<${Modal} title="Payment successful" onClose=${onClose} footer=${html`<a class="btn ghost" href="#account" onClick=${onClose}>View my bookings</a><button class="btn" onClick=${onClose}>Done</button>`}>
+    <div class="confirm-ok"><div class="big">${done.ref}</div><p class="muted">Your stay is confirmed and paid.</p></div>
     <div class="summary"><div><span>Unit</span><b>${unit?.name}</b></div><div><span>Dates</span><b>${fmtDate(done.check_in)} → ${fmtDate(done.check_out)}</b></div><div><span>Guests</span><b>${done.guests}</b></div><div><span>Status</span><${Pill} s=${done.status} /></div><div class="tot"><span>Total paid (100% upfront)</span><span>${RM(done.total)}</span></div></div>
+    <${Surprise} done=${done} go=${p => { onClose(); setTimeout(() => go?.(p), 60); }} />
   </${Modal}>`;
   const a = unit?.availability;
   return html`<${Modal} title="Book your stay" image=${unit && IMG(unit.image)} onClose=${onClose} footer=${html`<button class="btn ghost" onClick=${onClose}>Cancel</button><button class="btn gold" disabled=${busy || a?.remaining === 0} onClick=${submit}>${busy ? 'Booking…' : `Confirm and pay ${RM(nights * (unit?.price || 0))}`}</button>`}>
@@ -102,7 +112,7 @@ export function StayBooking({ unit: u0, units: all, user, onClose, dates }) {
     </div>
     <${Field} label="Special requests"><textarea id="sb-req" placeholder="Late arrival, baby cot, buggy pickup…" value=${f.requests} onInput=${e => setF({ ...f, requests: e.target.value })} /></${Field}>
     ${a && html`<div class=${a.remaining === 0 ? 'err' : 'okbox'}>${a.remaining === 0 ? `${unit.name} has reached its privacy cap of ${unit.family_cap} families on these dates. Try other dates or another unit.` : `${a.remaining} of ${unit.family_cap} family spots free for these dates. We cap every unit at ${unit.family_cap} families for privacy.`}</div>`}
-    <div class="summary"><div><span>${nights > 0 ? nights : 0} night${nights === 1 ? '' : 's'} × ${RM(unit?.price)}</span><span>${RM(Math.max(0, nights) * (unit?.price || 0))}</span></div><div class="muted small"><span>In durian season each stay gets 3 complimentary durians.</span></div><div class="tot"><span>Total</span><span>${RM(Math.max(0, nights) * (unit?.price || 0))}</span></div></div>
+    <div class="summary"><div><span>${nights > 0 ? nights : 0} night${nights === 1 ? '' : 's'} × ${RM(unit?.price)}</span><span>${RM(Math.max(0, nights) * (unit?.price || 0))}</span></div><div class="tot"><span>Total</span><span>${RM(Math.max(0, nights) * (unit?.price || 0))}</span></div></div>
     ${err && html`<div class="err" role="alert">${err}</div>`}
   </${Modal}>`;
 }
@@ -150,7 +160,7 @@ function Hero({ onSearch, go }) {
     <img src=${IMG('waterfall')} alt="Stone waterfall flowing into the lake at DurioMira" fetchpriority="high" />
     <div class="in">
       <span class="eyebrow" style="color:var(--gold2)">Hulu Langat, Selangor</span>
-      <h1>Wake up to the waterfall, stay for the durians</h1>
+      <h1>Wake up to the waterfall, stay among the orchard trees</h1>
       <p class="lead">An 8-acre eco-resort and durian orchard in the Hulu Langat hills. Fourteen cabins and glamping tents, never more than a few families at a time.</p>
       <div class="cta"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button><button class="btn light" onClick=${() => go('gallery')}>See the resort</button></div>
       <form class="quick" onSubmit=${e => { e.preventDefault(); if (co <= ci) return toast('Check-out must be after check-in', 'error'); onSearch({ ci, co, guests: g }); }}>
@@ -167,8 +177,8 @@ function Hero({ onSearch, go }) {
 function Intro() {
   return html`<section class="sec"><div class="wrap intro">
     <div><span class="eyebrow">Welcome to DurioMira Farm Resort</span><h2>A private orchard retreat an hour from Kuala Lumpur</h2>
-      <p>Wander between Musang King trees, swim beside the brick pavilion, ride ATVs up the hillside trails and fall asleep to the sound of the stream. Our privacy policy keeps each unit to three or four families at once, so the grounds always feel like your own.</p>
-      <div class="facts"><div><b>8 acres</b><span class="muted">of orchard and gardens</span></div><div><b>14</b><span class="muted">cabins and glamping units</span></div><div><b>12 ATVs</b><span class="muted">on hillside trails</span></div></div>
+      <p>Wander between the orchard trees, swim beside the brick pavilion, walk the garden paths and fall asleep to the sound of the stream. Our privacy policy keeps each unit to three or four families at once, so the grounds always feel like your own.</p>
+      <div class="facts"><div><b>8 acres</b><span class="muted">of orchard and gardens</span></div><div><b>14</b><span class="muted">cabins and glamping units</span></div><div><b>2 pools</b><span class="muted">beside the pavilion</span></div></div>
     </div>
     <div class="photos"><img src=${IMG('garden-path')} alt="Flower-lined path between cabins" loading="lazy" /><img src=${IMG('orchard-view')} alt="View over the orchard lake and hills" loading="lazy" /></div>
   </div></section>`;
@@ -180,10 +190,10 @@ function Facilities() {
     <div class="facil">${f.map(([t, d]) => html`<div><b>${t}</b>${d}</div>`)}</div></div></section>`;
 }
 
-function GalleryStrip({ onOpen }) {
+function GalleryStrip({ onOpen, ok }) {
   const go = dir => { const g = document.getElementById('gstrip'); g?.scrollBy({ left: dir * g.clientWidth * 0.8, behavior: 'smooth' }); };
   return html`<section class="sec beige"><div class="wrap"><div class="head"><div><span class="eyebrow">Photo gallery</span><h2>Around the resort</h2></div><div class="gnav"><button class="btn sm ghost" aria-label="Previous photos" onClick=${() => go(-1)}>←</button><button class="btn sm ghost" aria-label="Next photos" onClick=${() => go(1)}>→</button><a class="btn sm" href="#gallery">Full gallery</a></div></div>
-    <div class="gallery" id="gstrip" tabindex="0" onKeyDown=${e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}>${GALLERY.map(([n, c]) => html`<figure><img src=${IMG(n)} alt=${c} loading="lazy" onClick=${() => onOpen(IMG(n))} /><figcaption>${c}</figcaption></figure>`)}</div>
+    <div class="gallery" id="gstrip" tabindex="0" onKeyDown=${e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }}>${galleryFor(ok).map(([n, c]) => html`<figure><img src=${IMG(n)} alt=${c} loading="lazy" onClick=${() => onOpen(IMG(n))} /><figcaption>${c}</figcaption></figure>`)}</div>
     <p class="small muted mt">Photos from the official DurioMira Farm Resort website.</p></div></section>`;
 }
 
@@ -215,14 +225,14 @@ export function DurianSection({ user, onLogin, compact, stays = [] }) {
   </div></section>`;
 }
 
-export function InfoSection() {
+export function InfoSection({ ok }) {
   const [f, setF] = useState({ name: '', email: '', message: '' }); const [err, setErr] = useState(''); const [sent, setSent] = useState(false);
   const send = async e => { e.preventDefault(); setErr(''); try { await api('POST', '/contact', f); setSent(true); setF({ name: '', email: '', message: '' }); toast('Message sent to the front desk'); } catch (x) { setErr(x.message); } };
   const faqs = [
     ['How do I pay?', 'Stays are paid 100% upfront when you book, through the same booking engine the resort uses (Exely).'],
     ['Why is there a cap on families?', 'DurioMira is a high-privacy resort. Each unit hosts 3 to 4 families at once at most, and the booking system blocks further bookings once that cap is reached.'],
-    ['Do I get durians with my stay?', 'In durian season every stay receives 3 complimentary durians. A paid durian buffet and pickup reservations are also available while the daily quota lasts.'],
-    ['How much is an ATV ride?', 'ATV rides are RM80 per rider for an hour on the hillside trails. The fleet has 12 ATVs, and helmets are provided.'],
+    ...(!ok ? [] : [['Do I get durians with my stay?', 'In durian season every stay receives 3 complimentary durians. A paid durian buffet and pickup reservations are also available while the daily quota lasts.'],
+    ['How much is an ATV ride?', 'ATV rides are RM80 per rider for an hour on the hillside trails. The fleet has 12 ATVs, and helmets are provided.']]),
     ['Can we hold a Family Day or private event?', 'Yes. The clubhouse and grounds host Family Days and buyouts for up to 50 guests. Contact us for a quote.'],
     ['Is there Wi-Fi?', 'There is no fibre internet on site. Celcom and Maxis 4G work across the resort.'],
   ];
@@ -252,10 +262,10 @@ export function InfoSection() {
   </div></section>`;
 }
 
-export function Footer() {
+export function Footer({ access } = {}) {
   return html`<footer class="foot-site"><div class="wrap">
     <div><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira Farm Resort</a><p class="mt">An eco-resort and durian orchard in Hulu Langat, Selangor. Operated by Intralink Properties Sdn. Bhd.</p></div>
-    <div><b>Explore</b><p><a href="#stay">Stay</a><br/><a href="#activities">Activities (guests)</a><br/><a href="#durian">Durian season (guests)</a><br/><a href="#gallery">Gallery</a></p></div>
+    <div><b>Explore</b><p><a href="#stay">Stay</a><br/>${access?.eligible && html`<a href="#activities">Activities</a><br/><a href="#durian">Durian season</a><br/>`}<a href="#gallery">Gallery</a></p></div>
     <div><b>Staff</b><p><a href="#admin">Admin dashboard</a><br/><a href="#staff">Staff app</a><br/><a href="#owner">Owner finance</a><br/><a href="#info">Contact and FAQ</a></p><p class="small">ISP640 Group 4 · CDCS2595A</p></div>
   </div></footer>`;
 }
@@ -286,28 +296,20 @@ export function GuestSite({ route, user, onLogin, go, access, refreshAccess }) {
     ${route === 'home' && html`<p class="mt"><a class="btn ghost" href="#activities">See all activities</a></p>`}</div></section>`;
 
   return html`<main>
-    ${route === 'home' && html`<${Hero} go=${go} onSearch=${s => { setSearch(s); bookStay(null, s); }} /><${Intro} />${StaySec}${ok ? ActSec : html`<${GuestTeaser} user=${user} onLogin=${onLogin} go=${go} />`}<${Facilities} />${ok && html`<${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} compact />`}<${GalleryStrip} onOpen=${setLb} />`}
+    ${route === 'home' && html`<${Hero} go=${go} onSearch=${s => { setSearch(s); bookStay(null, s); }} /><${Intro} />${StaySec}${ok ? ActSec : ''}<${Facilities} />${ok && html`<${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} compact />`}<${GalleryStrip} onOpen=${setLb} ok=${ok} />`}
     ${route === 'stay' && StaySec}
-    ${route === 'activities' && (ok ? ActSec : html`<${GuestOnly} user=${user} onLogin=${onLogin} go=${go} what="Activities" />`)}
-    ${route === 'durian' && (ok ? html`<div class="page-top"><${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} /></div>` : html`<${GuestOnly} user=${user} onLogin=${onLogin} go=${go} what="Orchard durians" />`)}
+    ${route === 'activities' && ok && ActSec}
+    ${route === 'durian' && ok && html`<div class="page-top"><${DurianSection} user=${user} onLogin=${onLogin} stays=${stays} /></div>`}
     ${route === 'gallery' && html`<section class="sec page-top"><div class="wrap"><div class="head"><div><span class="eyebrow">Gallery</span><h2>Facilities and grounds</h2></div><p>Photos from the official DurioMira Farm Resort website. Select a photo to enlarge it.</p></div>
-      <div class="mosaic">${GALLERY.map(([n, c], i) => html`<img class=${i % 5 === 0 ? 'w t' : i % 3 === 0 ? 'w' : ''} src=${IMG(n)} alt=${c} loading="lazy" onClick=${() => setLb(IMG(n))} />`)}</div></div></section>`}
-    ${route === 'info' && html`<div class="page-top"><${InfoSection} /></div>`}
-    ${route === 'home' && html`<${InfoSection} />`}
-    ${modal?.kind === 'stay' && html`<${StayBooking} unit=${modal.u} units=${unitList || units} dates=${modal.dates} user=${user} onClose=${close} />`}
+      <div class="mosaic">${galleryFor(ok).map(([n, c], i) => html`<img class=${i % 5 === 0 ? 'w t' : i % 3 === 0 ? 'w' : ''} src=${IMG(n)} alt=${c} loading="lazy" onClick=${() => setLb(IMG(n))} />`)}</div></div></section>`}
+    ${route === 'info' && html`<div class="page-top"><${InfoSection} ok=${ok} /></div>`}
+    ${route === 'home' && html`<${InfoSection} ok=${ok} />`}
+    ${modal?.kind === 'stay' && html`<${StayBooking} unit=${modal.u} units=${unitList || units} dates=${modal.dates} user=${user} onClose=${close} go=${go} onPaid=${refreshAccess} />`}
     ${modal?.kind === 'act' && html`<${ActivityBooking} activity=${modal.a} activities=${acts} user=${user} stays=${stays} onClose=${close} />`}
     ${lb && html`<${Lightbox} src=${lb} onClose=${() => setLb(null)} />`}
   </main>`;
 }
 
-function GuestTeaser({ user, onLogin, go }) {
-  return html`<section class="sec guest-teaser"><div class="wrap"><div class="gt">
-    <div><span class="eyebrow">Guest privileges</span><h2>Trails, water and durians, for our guests only</h2>
-      <p class="muted">ATV rides, orchard tours with durian tasting, fishing, the pool, camping night and more are reserved for families staying with us. Book a stay to see times and book them.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" onClick=${() => go('stay')}>Book a stay</button>${!user && html`<button class="btn ghost" onClick=${() => onLogin()}>I already booked: sign in</button>`}</div></div>
-    <div class="gt-pics"><img src=${IMG('atv')} alt="ATV fleet" loading="lazy" /><img src=${IMG('orchard-view')} alt="Orchard" loading="lazy" /><img src=${IMG('river')} alt="River" loading="lazy" /><span class="gt-lock"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/></svg> Guests only</span></div>
-  </div></div></section>`;
-}
 
 function StaySearch({ onSearch }) {
   const [ci, setCi] = useState(addDays(todayStr(), 1)); const [co, setCo] = useState(addDays(todayStr(), 3));
@@ -356,7 +358,7 @@ function BuggyPanel() {
 }
 
 export function LoginModal({ onClose, onDone, portal }) {
-  const [mode, setMode] = useState('login'); const [f, setF] = useState({ name: '', email: 'guest@gmail.my', password: 'Guest1234', phone: '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState('login'); const [f, setF] = useState({ name: '', email: 'hana@gmail.my', password: 'Guest1234', phone: '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async e => {
     e?.preventDefault(); setErr(''); setBusy(true);
     try { const r = await api('POST', mode === 'login' ? '/auth/login' : '/auth/register', mode === 'login' ? { email: f.email, password: f.password, portal } : f); onDone(r); }
@@ -370,7 +372,7 @@ export function LoginModal({ onClose, onDone, portal }) {
       <${Field} label="Password" hint=${mode === 'register' ? 'At least 8 characters with letters and a number' : ''}><input type="password" autocomplete=${mode === 'login' ? 'current-password' : 'new-password'} value=${f.password} onInput=${e => setF({ ...f, password: e.target.value })} /></${Field}>
       <button type="submit" hidden></button></form>
     ${err && html`<div class="err" role="alert">${err}</div>`}
-    <p class="small muted">Demo guest: guest@gmail.my / Guest1234</p>
+    <p class="small muted">Demo: new guest hana@gmail.my, or returning guest guest@gmail.my (password Guest1234)</p>
     <p class="small">${mode === 'login' ? html`New here? <button class="btn link" onClick=${() => setMode('register')}>Create an account</button>` : html`Have an account? <button class="btn link" onClick=${() => setMode('login')}>Sign in</button>`}</p>
   </${Modal}>`;
 }

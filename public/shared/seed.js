@@ -6,6 +6,8 @@ export const DEMO_ACCOUNTS = [
   { name: 'Resort Admin', email: 'admin@gmail.my', password: 'Admin1234', role: 'admin', phone: '60193214239' },
   { name: 'Aina Rahman', email: 'guest@gmail.my', password: 'Guest1234', role: 'guest', phone: '0123456789' },
   { name: "Dato' Haji Razali", email: 'owner@gmail.my', password: 'Owner1234', role: 'owner', phone: null },
+  // New guest with no booking yet: used in the presentation to show the surprise unlock after paying for a stay.
+  { name: 'Hana Yusof', email: 'hana@gmail.my', password: 'Guest1234', role: 'guest', phone: '0172233445' },
 ];
 // 10 staff, each with a staff-app login (password Staff1234), all @gmail.my: farid (Supervisor); nadia, kevin (Front Desk); salmah, mary, aziz (Housekeeping); ravi, faizal (Maintenance / ATV); hamdan, ahseng (Security / Buggy)
 

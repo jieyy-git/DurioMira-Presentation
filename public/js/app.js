@@ -30,7 +30,7 @@ function App() {
   const [r, setR] = useState(parse());
   const [user, setUser] = useState(null); const [ready, setReady] = useState(false); const [status, setStatus] = useState('Loading the resort…');
   const [login, setLogin] = useState(null); const [access, setAccess] = useState(null);
-  const refreshAccess = () => user ? api('GET', '/my/access').then(setAccess).catch(() => setAccess(null)) : setAccess(null);
+  const refreshAccess = () => user ? api('GET', '/my/access').then(a => setAccess(prev => ({ ...a, fresh: !!(prev && (prev.fresh || (!prev.eligible && a.eligible))) }))).catch(() => setAccess(null)) : Promise.resolve(setAccess(null));
   useEffect(() => { refreshAccess(); }, [user?.id]);
   useEffect(() => {
     const f = () => { const n = parse(); if (n.area === 'portal') { setToken(null); setUser(null); } setR(n); }; addEventListener('hashchange', f);
@@ -46,13 +46,14 @@ function App() {
   const logout = async () => { setToken(null); setUser(null); toast('Signed out'); if (r.area === 'admin') go('admin'); };
   const banner = MODE !== 'server' && html`<div class="demo-banner">${MODE === 'artifact' ? 'Live demo: the rules run in your browser and bookings are saved to this page\'s shared database.' : 'Live demo: everything runs in your browser and your changes are saved on this device. Sample data refreshes each day.'} Sample data for demonstration.${MODE === 'memory' ? html` <button class="btn link" style="min-height:0;padding:0 4px" onClick=${resetLocalDemo}>Reset demo</button>` : ''}</div>`;
 
+  if (['activities', 'durian'].includes(r.page) && r.area === 'guest' && !access?.eligible) { if (!user || access) setTimeout(() => go('home'), 0); }
   if (r.area === 'portal') return html`<${Portal} /><${Toasts} />`;
   if (r.area === 'owner') return html`${banner}<${OwnerPage} /><${BackToStart} /><${Toasts} /><${AskHost} />`;
   if (r.area === 'staff') return html`${banner}${user && ['staff', 'admin'].includes(user.role) ? html`<${StaffApp} page=${r.page} roomCode=${r.room} onLogout=${() => { setToken(null); setUser(null); }} />` : html`<${StaffLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
   if (r.area === 'admin') return html`${banner}${user?.role === 'admin' ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast('Signed in to the dashboard'); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
   return html`${banner}<${GuestNav} route=${r.page} user=${user} onLogin=${openLogin} onLogout=${logout} go=${go} access=${access} />
     ${r.page === 'account' ? html`<${Account} user=${user} onLogin=${openLogin} />` : html`<${GuestSite} route=${r.page} user=${user} onLogin=${openLogin} go=${go} access=${access} refreshAccess=${refreshAccess} />`}
-    <${Footer} /><${SoundControl} /><${BackToStart} />
+    <${Footer} access=${access} /><${SoundControl} /><${BackToStart} />
     ${login && html`<${LoginModal} onClose=${() => setLogin(null)} onDone=${done} />`}
     <${Toasts} /><${AskHost} />`;
 }

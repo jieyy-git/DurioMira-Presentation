@@ -21,8 +21,8 @@ export function Portal() {
         <p class="portal-q">Who are you?</p></div>
       <div class="portal-cards">
         <button class="pcard" onClick=${() => go('home')}>
-          <span class="pcard-ic"><${Icon} d=${ICONS.guest} /></span><b>Guest</b><span>Resort website: book stays, activities and durians, call a buggy</span>
-          <em>guest@gmail.my · Guest1234</em><i>Enter →</i></button>
+          <span class="pcard-ic"><${Icon} d=${ICONS.guest} /></span><b>Guest</b><span>Resort website: book and pay for a stay, then a surprise unlocks</span>
+          <em>New guest: hana@gmail.my · Returning: guest@gmail.my · Guest1234</em><i>Enter →</i></button>
         <button class="pcard" onClick=${() => go('staff')}>
           <span class="pcard-ic"><${Icon} d=${ICONS.staff} /></span><b>Staff</b><span>Phone app for the 10 staff: tasks, rooms, front desk, buggy, ATVs, stock</span>
           <em>farid@gmail.my · Staff1234 (tap a role to fill)</em><i>Enter →</i></button>
