@@ -348,7 +348,7 @@ export function Account({ user, onLogin }) {
   return html`<section class="sec page-top"><div class="wrap">
     <div class="head"><div><span class="eyebrow">Signed in as ${user.email}</span><h2>My bookings</h2></div><a class="btn gold" href="#stay">Book another stay</a></div>
     ${err && html`<div class="err">${err}</div>`}
-    ${d && d.stays.some(b => b.status === 'checked_in') && html`<${BuggyPanel} />`}
+    ${d && d.stays.some(b => ['confirmed', 'checked_in'].includes(b.status) && b.check_out >= todayStr()) && html`<${BuggyPanel} arriving=${!d.stays.some(b => b.status === 'checked_in')} />`}
     ${!d ? html`<p>Loading…</p>` : html`<div class="panels">
       <div class="panel"><h3>Stays</h3><div class="list">${d.stays.length ? d.stays.map(b => html`<div class="li"><div><b>${b.unit}</b><small>${b.ref} · ${fmtDate(b.check_in)} → ${fmtDate(b.check_out)} · ${b.guests} guests · ${RM(b.total)}</small></div><div style="display:grid;gap:6px;justify-items:end"><${Pill} s=${b.status} />${['confirmed', 'pending'].includes(b.status) && b.check_in > todayStr() && html`<button class="btn link" onClick=${() => cancel('stay', b)}>Cancel</button>`}</div></div>`) : html`<p class="muted">No stays yet.</p>`}</div></div>
       <div class="panel"><h3>Activities</h3><div class="list">${d.activities.length ? d.activities.map(b => html`<div class="li"><div><b>${b.activity}</b><small>${b.ref} · ${fmtDate(b.date)} ${b.slot} · ${b.participants} pax · ${Number(b.total) ? RM(b.total) + ' paid' : 'Free'}</small></div><div style="display:grid;gap:6px;justify-items:end"><${Pill} s=${b.status} />${b.status === 'confirmed' && html`<button class="btn link" onClick=${() => cancel('act', b)}>Cancel</button>`}</div></div>`) : html`<p class="muted">No activities yet.</p>`}</div></div>
@@ -357,17 +357,17 @@ export function Account({ user, onLogin }) {
   </div></section>`;
 }
 
-function BuggyPanel() {
+function BuggyPanel({ arriving }) {
   const [places] = useApi('/buggy/places'); const [mine, reload] = useApi('/my/buggy');
-  const [f, setF] = useState({ pickup: 'My unit', dropoff: 'Swimming pool', pax: 2, notes: '' }); const [err, setErr] = useState('');
+  const [f, setF] = useState(arriving ? { pickup: 'Main gate / car park', dropoff: 'My unit', pax: 2, notes: '' } : { pickup: 'My unit', dropoff: 'Swimming pool', pax: 2, notes: '' }); const [err, setErr] = useState('');
   useEffect(() => { const t = setInterval(reload, 15000); return () => clearInterval(t); }, []);
   const active = (mine || []).find(r => ['requested', 'assigned'].includes(r.status));
   const send = async () => { setErr(''); try { await api('POST', '/buggy', { ...f, pax: Number(f.pax) }); playEffect('chime'); toast('Buggy requested. A driver will accept it shortly.'); reload(); } catch (e) { setErr(e.message); } };
-  return html`<div class="panel" style="margin-bottom:16px"><h3>Buggy service <span class="small muted">for checked-in guests</span></h3>
+  return html`<div class="panel" style="margin-bottom:16px"><h3>Buggy service <span class="small muted">${arriving ? 'arriving? we pick you up at the gate' : 'call a ride anywhere in the resort'}</span></h3>
     ${active ? html`<div class="okbox"><b>${active.status === 'requested' ? 'Waiting for a driver' : `${active.driver || 'A driver'} is on the way`}</b><br/>${active.pickup} → ${active.dropoff} · ${active.pax} pax <button class="btn link" onClick=${async () => { await api('POST', `/my/buggy/${active.id}/cancel`).catch(e => toast(e.message, 'error')); reload(); }}>Cancel</button></div>`
     : html`<div class="grid2">
-      <${Field} label="Pick me up at"><select id="bg-from" value=${f.pickup} onChange=${e => setF({ ...f, pickup: e.target.value })}>${(places || []).map(p => html`<option>${p}</option>`)}</select></${Field}>
-      <${Field} label="Take me to"><select id="bg-to" value=${f.dropoff} onChange=${e => setF({ ...f, dropoff: e.target.value })}>${(places || []).filter(p => p !== 'My unit').map(p => html`<option>${p}</option>`)}</select></${Field}>
+      <${Field} label="Pick me up at"><select id="bg-from" value=${f.pickup} onChange=${e => setF({ ...f, pickup: e.target.value })}>${(places || []).map(p => html`<option value=${p} selected=${p === f.pickup}>${p}</option>`)}</select></${Field}>
+      <${Field} label="Take me to"><select id="bg-to" value=${f.dropoff} onChange=${e => setF({ ...f, dropoff: e.target.value })}>${(places || []).filter(p => p !== f.pickup).map(p => html`<option value=${p} selected=${p === f.dropoff}>${p}</option>`)}</select></${Field}>
       <${Field} label="Passengers"><input id="bg-pax" type="number" min="1" max="6" value=${f.pax} onInput=${e => setF({ ...f, pax: e.target.value })} /></${Field}>
       <${Field} label="Note"><input id="bg-note" placeholder="Luggage, stroller…" value=${f.notes} onInput=${e => setF({ ...f, notes: e.target.value })} /></${Field}></div>
       ${err && html`<div class="err mt">${err}</div>`}<button class="btn gold mt" onClick=${send}>Call a buggy</button>`}

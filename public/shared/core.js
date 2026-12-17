@@ -727,16 +727,19 @@ export function createApp(deps) {
   route('GET', '/buggy/places', null, async () => PLACES);
   route('POST', '/buggy', 'user', ({ body, user }) => serial(async () => {
     const t = today();
-    const stay = (await all('bookings')).find(b => eq(b.user_id, user.id) && b.status === 'checked_in' && b.check_in <= t && b.check_out >= t);
-    if (!stay) fail(403, 'The buggy service is for checked-in guests. Please check in at the front desk first');
+    // Any guest with a paid stay that has not ended can call a buggy: a checked-in guest around the resort,
+    // or an arriving guest from the main gate to their unit.
+    const mineStays = (await all('bookings')).filter(b => eq(b.user_id, user.id) && b.check_out >= t);
+    const stay = mineStays.find(b => b.status === 'checked_in') || mineStays.find(b => b.status === 'confirmed');
+    if (!stay) fail(403, 'The buggy service is for guests with a booked stay');
     const pickup = String(body.pickup || '').trim(), dropoff = String(body.dropoff || '').trim(), pax = Number(body.pax);
     if (!pickup || !dropoff) fail(400, 'Choose pickup and drop-off points');
     if (pickup === dropoff) fail(400, 'Pickup and drop-off must be different');
     if (!Number.isInteger(pax) || pax < 1 || pax > 6) fail(400, 'A buggy takes 1 to 6 passengers');
     if ((await all('buggy_requests')).some(r => eq(r.user_id, user.id) && ['requested', 'assigned'].includes(r.status))) fail(409, 'You already have a buggy on the way');
     const room = stay.room_id ? await store.get('rooms', stay.room_id) : null;
-    const row = await store.insert('buggy_requests', { user_id: user.id, booking_id: stay.id, guest_name: user.name, pickup: pickup === 'My unit' && room ? `Room ${room.code}` : pickup, dropoff, pax, notes: body.notes ? String(body.notes).slice(0, 300) : null, status: 'requested', staff_id: null, created_at: nowISO(), done_at: null });
-    await notify('buggy', 'info', 'Buggy requested', `${user.name}: ${row.pickup} → ${dropoff}, ${pax} pax`);
+    const row = await store.insert('buggy_requests', { user_id: user.id, booking_id: stay.id, guest_name: user.name, pickup: pickup === 'My unit' && room ? `Room ${room.code}` : pickup, dropoff: dropoff === 'My unit' && room ? `Room ${room.code}` : dropoff, pax, notes: body.notes ? String(body.notes).slice(0, 300) : null, status: 'requested', staff_id: null, created_at: nowISO(), done_at: null });
+    await notify('buggy', 'info', 'Buggy requested', `${user.name}: ${row.pickup} → ${row.dropoff}, ${pax} pax`);
     return row;
   }));
   route('GET', '/my/buggy', 'user', async ({ user }) => {

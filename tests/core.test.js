@@ -125,7 +125,7 @@ test('check-in assigns a room; check-out makes it dirty and creates a cleaning t
   assert.equal((await call('POST', `/staff/rooms/${room.id}/status`, { hk_status: 'inspected' }, hk)).status, 403);
 });
 
-test('only checked-in guests can call a buggy; drivers accept and finish trips', async () => {
+test('only guests with a booked stay can call a buggy; drivers accept and finish trips', async () => {
   const { call, guest, store } = await setup();
   const r = await call('POST', '/buggy', { pickup: 'My unit', dropoff: 'Cafe', pax: 2 }, guest);
   assert.equal(r.status, 201, r.data.error);
@@ -203,4 +203,16 @@ test('ADMIN can open finance; guests and staff cannot', async () => {
   assert.equal((await call('GET', '/owner/summary', null, guest)).status, 403);
   const hk = (await call('POST', '/auth/login', { email: 'salmah@gmail.my', password: 'Staff1234', portal: 'staff' })).data.token;
   assert.equal((await call('GET', '/owner/summary', null, hk)).status, 403);
+});
+
+test('an arriving guest with a paid stay can book a buggy from the gate', async () => {
+  const { call } = await setup();
+  const hana = (await call('POST', '/auth/login', { email: 'hana@gmail.my', password: 'Guest1234' })).data.token;
+  assert.equal((await call('POST', '/buggy', { pickup: 'Main gate / car park', dropoff: 'My unit', pax: 2 }, hana)).status, 403);
+  const units = (await call('GET', '/units')).data;
+  const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const b = await call('POST', '/bookings', { unit_id: units[1].id, check_in: d(1), check_out: d(3), guests: 2, guest_name: 'Hana Yusof', email: 'hana@gmail.my', phone: '0172233445' }, hana);
+  assert.equal(b.status, 201, JSON.stringify(b.data));
+  const r = await call('POST', '/buggy', { pickup: 'Main gate / car park', dropoff: 'My unit', pax: 2 }, hana);
+  assert.ok(r.status < 300, JSON.stringify(r.data)); assert.equal(r.data.status, 'requested');
 });
