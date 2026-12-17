@@ -126,7 +126,7 @@ How it connects:
 
 ## Owner-only finance
 
-Revenue, expenses, profit and the expense ledger are locked to the **owner** role. The admin dashboard shows guest counts instead of money, and its Finance page is a vault that asks for the owner's password. A correct password gives a separate owner token that lasts **30 minutes** and is kept in memory only, so reloading the page, pressing *Lock now* or waiting 30 minutes locks it again. The same vault is available on its own at `/#owner`. The server refuses `/api/owner/*` for every other role, admins included.
+Revenue, expenses, profit and the expense ledger are for the **owner** and **admin** roles only. Both have the same features: the full admin dashboard plus Finance. The owner can sign in at `/#owner` or on the admin login, and there is no time lock: the session lasts until they sign out. The server refuses `/api/owner/*` and `/api/admin/*` for guests and staff.
 
 ## Sound
 
