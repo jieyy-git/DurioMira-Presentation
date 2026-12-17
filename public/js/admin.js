@@ -287,7 +287,7 @@ function Staff() {
 }
 
 // ---------------- finance ----------------
-function Finance() { return html`<${OwnerVault} asAdmin />`; }
+function Finance() { return html`<${OwnerVault} />`; }
 
 // ---------------- reports ----------------
 function Reports() {

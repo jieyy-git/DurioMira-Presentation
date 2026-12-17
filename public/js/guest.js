@@ -24,7 +24,7 @@ export function GuestNav({ route, user, onLogin, onLogout, go, access }) {
     <a class="logo" href="#home"><${Logo} /> DurioMira</a>
     <nav class=${open ? 'open' : ''} onClick=${() => setOpen(false)}>${links.map(([k, l]) => html`<a href=${'#' + k} class=${(route === k ? 'on' : '') + (access?.fresh && (k === 'activities' || k === 'durian') ? ' fresh' : '')}>${l}</a>`)}</nav>
     <div class="right">
-      ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${user.role === 'admin' ? '#admin' : '#account'}>${user.role === 'admin' ? 'Dashboard' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
+      ${user ? html`<a class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} href=${['admin', 'owner'].includes(user.role) ? '#admin' : '#account'}>${['admin', 'owner'].includes(user.role) ? 'Dashboard' : 'My bookings'}</a><button class="btn sm ghost hide-m" style=${solid ? '' : 'color:#fff;border-color:#fff'} onClick=${onLogout}>Sign out</button>`
              : html`<button class="btn sm light hide-m" style=${solid ? 'color:var(--forest);border-color:var(--forest)' : ''} onClick=${onLogin}>Sign in</button>`}
       <button class="btn sm gold" onClick=${() => go('stay')}>Book a stay</button>
     </div>

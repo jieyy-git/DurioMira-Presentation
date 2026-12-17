@@ -441,11 +441,10 @@ export function createApp(deps) {
     const email = String(body.email || '').trim().toLowerCase();
     const u = (await all('users')).find(x => x.email.toLowerCase() === email);
     if (!u || !(await deps.verifyPassword(String(body.password || ''), u.password_hash))) fail(401, 'Email or password is incorrect');
-    if (body.portal === 'admin' && u.role !== 'admin') fail(403, 'This account does not have administrator access');
+    if (body.portal === 'admin' && !['admin', 'owner'].includes(u.role)) fail(403, 'This account does not have administrator access');
     if (body.portal === 'staff' && !['staff', 'admin'].includes(u.role)) fail(403, 'This account does not have staff access');
     if (body.portal === 'owner' && !['owner', 'admin'].includes(u.role)) fail(403, 'Only the owner or an administrator can open the finance area');
-    if (body.portal !== 'owner' && u.role === 'owner' && body.portal) fail(403, 'Use the owner finance login');
-    return { token: await deps.signToken(u, body.portal === 'owner' ? '30m' : undefined), user: publicUser(u) };
+    return { token: await deps.signToken(u), user: publicUser(u) };
   });
   route('GET', '/auth/me', 'user', async ({ user }) => publicUser(user));
 
@@ -939,7 +938,7 @@ export function createApp(deps) {
       let user = null;
       if (token) { const p = await deps.verifyToken(token); if (p) user = await store.get('users', p.id); }
       if (hit.role && !user) fail(401, 'Please sign in first');
-      if (hit.role === 'admin' && user.role !== 'admin') fail(403, 'Administrator access only');
+      if (hit.role === 'admin' && !['admin', 'owner'].includes(user.role)) fail(403, 'Administrator access only');
       if (hit.role === 'staff' && !['staff', 'admin'].includes(user.role)) fail(403, 'Staff access only');
       if (hit.role === 'owner' && !['owner', 'admin'].includes(user.role)) fail(403, 'Owner or administrator access only');
       const data = await hit.fn({ body: body || {}, query: query || {}, params, user });

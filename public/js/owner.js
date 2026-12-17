@@ -1,11 +1,10 @@
-// Owner finance vault: revenue, expenses and profit, unlocked only with the owner's password.
-// The owner token lives in memory for 30 minutes and is never saved, so a reload locks the vault again.
+// Owner finance: revenue, expenses and profit for the owner and administrators.
+// The owner can also use the whole admin dashboard. No time lock: the session lasts until sign-out.
 import { html, useState, useEffect, RM, todayStr, fmtDate, Field, toast, ask, DataTable, FormModal, Bars, Columns, Legend, Stat, Logo, Loading } from './ui.js';
 import { api } from './api.js';
 
-let ownerToken = null, ownerUntil = 0;
 const C = { stays: '#1f3d2b', activities: '#8fa98a', durian: '#b8924a', expenses: '#b3412e' };
-const o = (m, p, b) => api(m, p, b, ownerToken ? { token: ownerToken } : {});
+const o = (m, p, b) => api(m, p, b);
 
 function useOwner(path, deps = []) {
   const [d, setD] = useState(null); const [n, setN] = useState(0); const [err, setErr] = useState(null);
@@ -13,37 +12,27 @@ function useOwner(path, deps = []) {
   return [d, () => setN(x => x + 1), err];
 }
 
-export function OwnerVault({ standalone, asAdmin }) {
-  if (asAdmin) return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Owner finance · open to you as administrator</span></div><${Money} />`;
-  const [open, setOpen] = useState(!!ownerToken && Date.now() < ownerUntil);
-  const [left, setLeft] = useState(0);
-  const lock = (msg) => { ownerToken = null; ownerUntil = 0; setOpen(false); if (msg) toast(msg, 'warn'); };
-  useEffect(() => {
-    const l = () => lock('Finance locked: the owner session ended');
-    addEventListener('dm-owner-locked', l);
-    const t = setInterval(() => { const s = Math.max(0, Math.round((ownerUntil - Date.now()) / 1000)); setLeft(s); if (ownerToken && s === 0) lock('Finance locked after 30 minutes'); }, 1000);
-    return () => { removeEventListener('dm-owner-locked', l); clearInterval(t); };
-  }, []);
-  if (!open) return html`<${Unlock} standalone=${standalone} onOpen=${() => setOpen(true)} />`;
-  return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/></svg> Owner finance unlocked · locks in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span><button class="btn sm gold" onClick=${() => lock()}>Lock now</button></div><${Money} />`;
+// Admin and owner share the same finance view with no time limit: once signed in, it stays open until they sign out.
+export function OwnerVault() {
+  return html`<div class="vault-bar"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg> Owner finance · open to the owner and administrators</span></div><${Money} />`;
 }
 
-function Unlock({ onOpen, standalone }) {
-  const [email, setEmail] = useState('owner@gmail.my'); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [shake, setShake] = useState(false);
+function Unlock({ onDone }) {
+  const [email, setEmail] = useState('owner@gmail.my'); const [pw, setPw] = useState('Owner1234'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [shake, setShake] = useState(false);
   const submit = async e => {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await api('POST', '/auth/login', { email, password: pw, portal: 'owner' }, { token: null }); ownerToken = r.token; ownerUntil = Date.now() + 30 * 60e3; setPw(''); toast(`Welcome, ${r.user.name}`); onOpen(); }
+    try { onDone(await api('POST', '/auth/login', { email, password: pw, portal: 'owner' })); }
     catch (x) { setErr(x.message); setShake(true); setTimeout(() => setShake(false), 500); } finally { setBusy(false); }
   };
-  return html`<div class=${'vault-lock' + (standalone ? ' full' : '')}><form class=${shake ? 'shake' : ''} onSubmit=${submit}>
+  return html`<div class="vault-lock full"><form class=${shake ? 'shake' : ''} onSubmit=${submit}>
     <div class="vault-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg></div>
-    <h2>Owner finance</h2>
-    <p>Revenue, expenses and profit are for the owner and administrators. Sign in with the owner or admin account to unlock for 30 minutes.</p>
+    <h2>Owner sign in</h2>
+    <p>The owner has everything the admin has: the full management dashboard plus revenue, expenses and profit. There is no time limit once signed in.</p>
     <${Field} label="Owner or admin email"><input id="ow-email" type="email" autocomplete="username" value=${email} onInput=${e => setEmail(e.target.value)} /></${Field}>
     <${Field} label="Password"><input type="password" autocomplete="current-password" value=${pw} onInput=${e => setPw(e.target.value)} /></${Field}>
     ${err && html`<div class="err" role="alert">${err}</div>`}
-    <button class="btn gold big" disabled=${busy || !pw}>${busy ? 'Checking…' : 'Unlock finance'}</button>
-    <p class="small muted">Demo: owner@gmail.my / Owner1234, or admin@gmail.my / Admin1234. The unlock is never saved: reloading the page locks it again.</p>
+    <button class="btn gold big" disabled=${busy || !pw}>${busy ? 'Checking…' : 'Sign in'}</button>
+    <p class="small muted">Demo: owner@gmail.my / Owner1234, or admin@gmail.my / Admin1234.</p>
   </form></div>`;
 }
 
@@ -83,6 +72,9 @@ function Money() {
 }
 
 // Standalone owner page at #owner
-export function OwnerPage() {
-  return html`<div class="owner-page"><header class="owner-top"><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira · Owner</a><a class="btn sm light" href="#admin">Dashboard</a></header><main class="main"><${OwnerVault} standalone /></main></div>`;
+export function OwnerPage({ user, onDone, onLogout }) {
+  const ok = ['owner', 'admin'].includes(user?.role);
+  return html`<div class="owner-page"><header class="owner-top"><a class="logo" href="#home" style="color:#fff"><${Logo} /> DurioMira · Owner</a>
+    <span style="display:flex;gap:8px">${ok && html`<a class="btn sm gold" href="#admin">Open full dashboard</a><button class="btn sm light" onClick=${onLogout}>Sign out</button>`}</span></header>
+    <main class="main">${ok ? html`<${OwnerVault} />` : html`<${Unlock} onDone=${onDone} />`}</main></div>`;
 }

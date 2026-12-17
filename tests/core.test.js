@@ -201,3 +201,10 @@ test('activities and durians are only for guests who booked a stay', async () =>
   assert.equal((await call('POST', '/activity-bookings', { activity_id: a.id, date: addDays(T, 21), slot: '10:00', participants: 1 }, fresh)).status, 201);
   assert.equal((await call('GET', '/activities', null, guest)).status, 200);
 });
+
+test('owner has every admin feature and no short session', async () => {
+  const { call } = await setup();
+  const r = await call('POST', '/auth/login', { email: 'owner@gmail.my', password: 'Owner1234', portal: 'admin' });
+  assert.equal(r.status, 200);
+  for (const path of ['/admin/overview', '/admin/bookings', '/admin/inventory', '/owner/summary']) assert.equal((await call('GET', path, null, r.data.token)).status, 200, path);
+});

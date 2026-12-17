@@ -48,9 +48,9 @@ function App() {
 
   if (['activities', 'durian'].includes(r.page) && r.area === 'guest' && !access?.eligible) { if (!user || access) setTimeout(() => go('home'), 0); }
   if (r.area === 'portal') return html`<${Portal} /><${Toasts} />`;
-  if (r.area === 'owner') return html`${banner}<${OwnerPage} /><${BackToStart} /><${Toasts} /><${AskHost} />`;
+  if (r.area === 'owner') return html`${banner}<${OwnerPage} user=${user} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} onLogout=${() => { setToken(null); setUser(null); toast('Signed out'); }} /><${BackToStart} /><${Toasts} /><${AskHost} />`;
   if (r.area === 'staff') return html`${banner}${user && ['staff', 'admin'].includes(user.role) ? html`<${StaffApp} page=${r.page} roomCode=${r.room} onLogout=${() => { setToken(null); setUser(null); }} />` : html`<${StaffLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast(`Welcome, ${res.user.name}`); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
-  if (r.area === 'admin') return html`${banner}${user?.role === 'admin' ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast('Signed in to the dashboard'); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
+  if (r.area === 'admin') return html`${banner}${['admin', 'owner'].includes(user?.role) ? html`<${Admin} page=${r.page} user=${user} onLogout=${logout} />` : html`<${AdminLogin} onDone=${res => { setToken(res.token); setUser(res.user); toast('Signed in to the dashboard'); }} />`}<${BackToStart} /><${Toasts} /><${AskHost} />`;
   return html`${banner}<${GuestNav} route=${r.page} user=${user} onLogin=${openLogin} onLogout=${logout} go=${go} access=${access} />
     ${r.page === 'account' ? html`<${Account} user=${user} onLogin=${openLogin} />` : html`<${GuestSite} route=${r.page} user=${user} onLogin=${openLogin} go=${go} access=${access} refreshAccess=${refreshAccess} />`}
     <${Footer} access=${access} /><${SoundControl} /><${BackToStart} />
